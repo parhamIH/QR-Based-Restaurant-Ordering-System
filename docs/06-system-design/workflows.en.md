@@ -70,7 +70,7 @@ sequenceDiagram
     Gateway-->>Payments: Callback/Webhook
     Payments->>Gateway: Verify transaction
     Payments->>Payments: Apply result once (idempotent)
-    Payments->>Orders: Mark paid / kitchen eligible
+    Payments->>Orders: Payment SUCCESS; move Order to QUEUED
 ```
 
 **Invariant:** The order must not appear in the Kitchen Queue until successful verification has been recorded by the backend.

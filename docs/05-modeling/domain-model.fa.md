@@ -25,8 +25,8 @@
 - Customer می‌تواند Orderهای متعدد داشته باشد.
 - Order شامل یک یا چند OrderItem است.
 - هر OrderItem به یک Food اشاره دارد و می‌تواند چند OrderItemAddOn داشته باشد.
-- هر Order یک جریان پرداخت دارد؛ طراحی اولیه یک Payment برای هر Order را پیشنهاد می‌کند و هر Payment می‌تواند چند PaymentAttempt داشته باشد.
-- Payment می‌تواند Refundهای مرتبط داشته باشد؛ تعداد و سیاست چند بازپرداخت TBD است.
+- هر Order دقیقاً یک Payment دارد؛ هر Payment می‌تواند صفر تا چند PaymentAttempt داشته باشد و Retry در Attempt جدید ثبت می‌شود.
+- در MVP هر Payment حداکثر یک Refund کامل دارد؛ مبلغ Refund با مبلغ Payment برابر است.
 - Order می‌تواند CancellationRequest و OrderStatusHistory متعدد داشته باشد.
 - OrderItem می‌تواند OrderItemStatusHistory متعدد داشته باشد.
 - StaffUser و Role رابطه چندبه‌چند دارند؛ Role و Permission نیز چندبه‌چندند.
@@ -52,15 +52,15 @@ CancellationRequest تصمیم کسب‌وکاری درباره لغو را نش
 ## ۵. انواع داده پیشنهادی
 
 - شناسه موجودیت‌ها: UUID پیشنهاد می‌شود.
-- مبلغ: Decimal با دقت مناسب، نه Float.
+- مبلغ: `DecimalField(max_digits=15, decimal_places=0)` بر حسب تومان؛ Float ممنوع است.
 - زمان رویدادها: DateTime timezone-aware.
 - شماره موبایل: قالب Canonical/Normalized در یک فیلد مشخص نگهداری شود؛ قالب نهایی متناسب با کشور/Provider تعیین شود.
-- قیمت Snapshot و ارز: نوع Currency و واحد پول باید در تنظیمات پروژه مشخص شود؛ فعلاً واحد نهایی ثبت نشده است.
+- واحد تمام مبالغ داخلی تومان (`TOMAN`) است؛ API مبلغ را به‌صورت رشته عددی ارائه می‌کند و تبدیل به واحد درگاه فقط در Adapter انجام می‌شود.
 
 ## ۶. مواردی که پیش از Migration نهایی می‌شوند
 
 - وضعیت‌های کامل Order، Payment، Refund و OrderItem.
 - cardinality نهایی Payment نسبت به Order و سیاست چند PaymentAttempt.
 - رفتار سفارش در صورت تغییر/حذف Customer یا Food (ترجیحاً عدم حذف سخت داده تاریخی).
-- فیلدهای عددی/ارزی و قواعد گردکردن مبلغ.
+- انتخاب Provider و قرارداد رسمی تبدیل مبلغ، Verify، Callback و Refund؛ واحد داخلی و دقت Decimal در ADR-0006 تثبیت شده‌اند.
 - نوع و چرخه عمر توکن QR.

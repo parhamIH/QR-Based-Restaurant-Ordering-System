@@ -22,6 +22,11 @@
 - NFR-INT-05: رابطه‌های کلیدی Customer، Table، Order، OrderItem و Payment باید با Constraintهای دیتابیس محافظت شوند.
 - NFR-INT-06: وضعیت OrderItem باید فقط از انتقال‌های مجاز چرخه عمر تغییر کند.
 
+
+- NFR-INT-07: تمام عملیات مالی با Decimal انجام شوند؛ مقادیر کسری تومان، مبلغ منفی، Float و گردکردن ضمنی پذیرفته نشوند.
+- NFR-INT-08: مبلغ و واحد ارسالی به Gateway برای هر PaymentAttempt ذخیره و نتیجه Verify با همان مقادیر تطبیق داده شود.
+- NFR-INT-09: Payment، Order و Refund باید برابری‌های مالی تعریف‌شده را حفظ کنند؛ Payment.amount = Order.total و در MVP Refund.amount = Payment.amount.
+
 ## ۳. قابلیت اتکا و بازیابی (Reliability)
 
 - NFR-REL-01: خطای سرویس پیامک نباید باعث ثبت شماره به‌عنوان تأییدشده شود.

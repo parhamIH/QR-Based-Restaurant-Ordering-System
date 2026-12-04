@@ -38,6 +38,19 @@
 
 در Body مربوط به Checkout، `food_id`, تعداد و شناسه/تعداد FoodAddOnها ارسال می‌شود؛ مبلغ نهایی ارسالی از Frontend مرجع نیست.
 
+نمونه ساختار ورودی (بدون مبلغ):
+
+```json
+{
+  "items": [
+    {"food_id": "<food-uuid>", "quantity": 2, "addons": [
+      {"food_addon_id": "<food-addon-uuid>", "quantity": 1}
+    ]}
+  ],
+  "customer_note": "<optional note>"
+}
+```
+
 ## ۴. Payments
 
 | Method | Endpoint | کاربرد | دسترسی |
@@ -72,7 +85,42 @@ Backend باید شرط پرداخت موفق را enforce کند؛ فیلتر U
 
 سطح دسترسی هر منبع باید Role/Permission را بررسی کند.
 
-## ۷. ملاحظات قراردادی
+## ۷. قرارداد مبلغ و Gateway
+
+**واحد API:** تومان. تمام فیلدهای مبلغ در Response به‌صورت رشته عددی برگردانده می‌شوند و با `currency: "TOMAN"` مشخص می‌شوند.
+
+نمونه Response برای Checkout:
+
+```json
+{
+  "order": {
+    "id": "<order-uuid>",
+    "status": "PENDING_PAYMENT",
+    "subtotal": "250000",
+    "total": "275000",
+    "currency": "TOMAN"
+  },
+  "payment": {
+    "id": "<payment-uuid>",
+    "status": "PENDING",
+    "amount": "275000",
+    "currency": "TOMAN"
+  }
+}
+```
+
+- مبلغ باید در OpenAPI از نوع `string` با Pattern `^[0-9]+$` مستند شود؛ مقدار JSON عددی یا Float نیست.
+- درخواست Checkout فقط شناسه‌ها و تعدادها را می‌گیرد؛ هیچ مبلغی از Frontend مرجع نیست.
+- برای `POST /payments/{payment_id}/initiate/` از Header با نام `Idempotency-Key` استفاده می‌شود. تکرار همان Key همان Attempt را بازمی‌گرداند؛ Retry جدید پس از شکست قطعی Key جدید دارد.
+- `PaymentAttempt.provider_amount` و `provider_amount_unit` مبلغ و واحد ارسال‌شده به Provider را ثبت می‌کنند.
+- اگر Provider ریال بخواهد، Adapter مقدار تومان را در ۱۰ ضرب می‌کند؛ اگر تومان بخواهد، بدون تغییر ارسال می‌کند. انتخاب واقعی و قرارداد دقیق Provider بعداً از مستند رسمی آن تعیین می‌شود.
+- Callback فقط محرک Verify است؛ Backend باید امضا/اعتبار درخواست و مبلغ/واحد/Reference را طبق قرارداد Provider بررسی کند. Return URL مرورگر به‌تنهایی اثبات پرداخت نیست.
+- Timeout یا نتیجه مبهم `UNKNOWN` است و پیش از Attempt جدید باید Reconciliation انجام شود.
+
+جزئیات کامل در `../05-modeling/money-and-gateway-design.fa.md` و ADR-0006 آمده است.
+
+## ۸. ملاحظات قراردادی
+
 
 - API باید خطاهای اعتبارسنجی را با ساختار یکنواخت برگرداند.
 - همه Endpointهای فهرست باید Pagination داشته باشند.

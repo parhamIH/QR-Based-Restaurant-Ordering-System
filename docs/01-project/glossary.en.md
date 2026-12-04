@@ -17,6 +17,9 @@
 | `OrderItemAddOn` | An add-on selected for an order item, including quantity and name/price snapshots. |
 | Snapshot Price | A copy of the title/price at purchase time; later Catalog price changes must not alter an existing order's amount. |
 | `Payment` | The payment entity associated with an order. |
+| Toman (`TOMAN`) | The internal unit for all project prices and amounts; an application-level API marker, not an ISO 4217 code. |
+| Gateway Adapter | The Payments boundary that maps the internal Toman contract to the selected Provider's contract. |
+| Provider Amount | The amount and unit/scale expected by the gateway and persisted for each PaymentAttempt. |
 | `PaymentAttempt` | A distinct attempt to pay through the payment gateway. |
 | `Refund` | A refund initiated after cancellation approval; it is separate from the cancellation request. |
 | `CancellationRequest` | A customer request to cancel an order, subject to review by an authorized staff member. |

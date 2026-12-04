@@ -1,71 +1,75 @@
 # Orders Class Design
 
-## 1. `Order`
+## 1. Order
 
-**Responsibility:** Record one independent purchase and retain its snapshots and overall status.
+**Responsibility:** Represents one independent purchase, preserves monetary snapshots, and manages the overall order lifecycle.
 
 **Proposed fields**
 - `id: UUID`
 - `customer_id: FK(Customer)`
 - `table_id: FK(RestaurantTable)`
-- `order_number: string` (human-readable/display value; generation strategy TBD)
+- `order_number: string` (human-readable; generation strategy to be decided)
 - `status: OrderStatus`
-- `subtotal: Decimal`
-- `total: Decimal`
-- `currency: string` (final unit TBD)
+- `subtotal: Decimal(15, 0)` — Toman
+- `total: Decimal(15, 0)` — Toman
+- `currency: string = "TOMAN"` — application-level unit marker, not an ISO 4217 code
 - `customer_note: text | null`
-- `created_at`, `updated_at`, `paid_at: datetime | null`
+- `created_at`, `updated_at`
+
+**Removed field:** `paid_at` is not stored on Order; the authoritative successful-payment time is `Payment.paid_at`.
 
 **Behaviors**
-- `calculate_totals()` (or perform the calculation in a Domain/Application Service)
+- `calculate_totals()` (or calculation in a Domain/Application Service)
 - `mark_pending_payment()`
-- `mark_paid()` after successful Payment verification
+- `mark_queued_after_verified_payment()`
 - `request_cancellation()`
 - `can_be_cancelled()` according to the final policy
 
 **Rules**
-- Each checkout creates a new Order.
-- Item price/name snapshots must be retained independently of the current Catalog.
-- An unpaid Order is not visible to the Kitchen.
+- Every Checkout creates a new Order.
+- Every Order has exactly one logical Payment, created in the same Checkout workflow with an amount equal to `Order.total`.
+- Food/add-on name and price snapshots must remain independent from the current Catalog.
+- An unpaid Order is never visible to the Kitchen.
+- Financial status belongs to Payment; Order does not duplicate it with a parallel `PAID` state. After successful verification, Order moves to an operational state eligible for the Kitchen, such as `QUEUED`.
 
-## 2. `OrderItem`
+## 2. OrderItem
 
 **Proposed fields**
 - `id: UUID`
 - `order_id: FK(Order)`
-- `food_id: FK(Food)` for historical/analytical reference if the record is retained
+- `food_id: FK(Food)` for traceability, if the record is retained
 - `food_name_snapshot: string`
-- `unit_price_snapshot: Decimal`
+- `unit_price_snapshot: Decimal(15, 0)` — Toman
 - `quantity: positive integer`
-- `line_total: Decimal`
+- `line_total: Decimal(15, 0)` — Toman; calculated and snapshotted at Checkout
 - `preparation_status: OrderItemStatus`
 - `special_instructions: text | null`
 - `created_at`, `updated_at`
 
 **Behaviors**
-- `calculate_line_total()`
+- `calculate_line_total()` using Decimal
 - `change_preparation_status(new_status)` with transition validation
-- `mark_ready()` if the transition is valid
+- `mark_ready()` when the transition is valid
 
-Two configurations of the same Food must be separate OrderItems. The backend must not automatically merge them unless the full configuration is identical and an explicit merge policy has been defined.
+Two configurations of the same Food must create separate OrderItem rows. The Backend must not merge them automatically unless the entire configuration is identical and an explicit merge policy is approved.
 
-## 3. `OrderItemAddOn`
+## 3. OrderItemAddOn
 
 **Proposed fields**
 - `id: UUID`
 - `order_item_id: FK(OrderItem)`
 - `food_addon_id: FK(FoodAddOn)` for traceability, if the record is retained
 - `addon_name_snapshot: string`
-- `unit_price_snapshot: Decimal`
+- `unit_price_snapshot: Decimal(15, 0)` — Toman
 - `quantity: positive integer`
-- `line_total: Decimal`
+- `line_total: Decimal(15, 0)` — Toman
 
 **Rules**
-- Store a quantity for each selected add-on.
+- Store the quantity for every selected add-on.
 - Snapshot the price at order time.
-- Add-ons are optional; an OrderItem without any OrderItemAddOn records is valid.
+- Add-ons are optional; an OrderItemAddOn row is not required.
 
-## 4. `CancellationRequest`
+## 4. CancellationRequest
 
 **Proposed fields**
 - `id: UUID`
@@ -82,44 +86,52 @@ Two configurations of the same Food must be separate OrderItems. The backend mus
 - `approve(staff_user, note)`
 - `reject(staff_user, note)`
 
-The time/status conditions that make an order eligible for cancellation must be finalized before the MVP cancellation policy is implemented.
+The MVP permits at most one `PENDING` request per Order. Time/status eligibility for cancellation must be finalized before the policy is implemented.
 
 ## 5. Status History
 
-### `OrderStatusHistory`
+### OrderStatusHistory
 - `id`, `order_id`, `old_status`, `new_status`, `changed_by`, `reason`, `created_at`.
 
-### `OrderItemStatusHistory`
+### OrderItemStatusHistory
 - `id`, `order_item_id`, `old_status`, `new_status`, `changed_by`, `created_at`.
 
-History is retained for traceability and troubleshooting; the current status remains accessible on the primary record.
+History is retained for audit and troubleshooting; the current status remains available on the main record.
 
-## 6. Initial Proposed Statuses
+## 6. Monetary and Snapshot Policy
+
+- All amounts in this module are whole Toman values represented by Decimal with `max_digits=15`, `decimal_places=0`.
+- `Order.subtotal` is the sum of food and add-on lines. The MVP has no additional charges, so `Order.total = Order.subtotal`.
+- `Order.total` and `Payment.amount` must match when Payment is created and remain unchanged for that payment cycle after Checkout.
+- The frontend does not submit prices; the Backend revalidates current prices and creates snapshots.
+- Toman-to-provider-unit conversion belongs to the Payments Adapter, not Orders.
+
+## 7. Initial Proposed Statuses
 
 ### Order
 
 - `PENDING_PAYMENT`
-- `PAID` or `CONFIRMED` (one final name must be selected)
-- `IN_PREPARATION` (if an aggregate status of items is required)
+- `QUEUED`
+- `IN_PREPARATION` (if an aggregate item status is needed)
 - `READY` (all required items are ready)
 - `COMPLETED`
 - `CANCELLATION_REQUESTED`
 - `CANCELLED`
-- `PAYMENT_FAILED` / `EXPIRED` (policy details TBD)
+- `EXPIRED` (after the expiry policy is defined)
 
-This list is not yet a final contract. Important recommendation: keep payment status in Payment as far as possible, and separate preparation and cancellation concerns so that one Enum does not carry too many responsibilities.
+Successful financial status lives in `Payment.status`; Order does not repeat it as `PAID`.
 
 ### OrderItem
 
-- `PENDING` or `QUEUED`
+- `QUEUED`
 - `PREPARING`
 - `READY`
 - `COMPLETED` (if per-item completion is needed)
-- `CANCELLED` (if item cancellation is approved)
+- `CANCELLED` (if an item cancellation is approved)
 
-Allowed transitions and final status names must be approved in a State Transition Table.
+Allowed transitions must be approved in a State Transition Table.
 
-## 7. Initial Class Diagram
+## 8. Class Diagram
 
 ```mermaid
 classDiagram
@@ -129,11 +141,11 @@ classDiagram
       UUID table_id
       string order_number
       OrderStatus status
-      Decimal subtotal
-      Decimal total
-      datetime paid_at
+      Decimal subtotal_toman
+      Decimal total_toman
+      string currency_TOMAN
       calculate_totals()
-      mark_paid()
+      mark_queued_after_verified_payment()
       request_cancellation()
     }
     class OrderItem {
@@ -141,19 +153,20 @@ classDiagram
       UUID order_id
       UUID food_id
       string food_name_snapshot
-      Decimal unit_price_snapshot
+      Decimal unit_price_snapshot_toman
       int quantity
-      Decimal line_total
+      Decimal line_total_toman
       OrderItemStatus preparation_status
+      calculate_line_total()
       change_preparation_status()
     }
     class OrderItemAddOn {
       UUID id
       UUID order_item_id
       string addon_name_snapshot
-      Decimal unit_price_snapshot
+      Decimal unit_price_snapshot_toman
       int quantity
-      Decimal line_total
+      Decimal line_total_toman
     }
     class CancellationRequest {
       UUID id
@@ -168,6 +181,6 @@ classDiagram
     Order "1" --> "0..*" CancellationRequest
 ```
 
-## 8. Checkout Transaction
+## 9. Checkout Transaction
 
-Checkout should perform validation and Order creation within a database transaction where practical. A network call to the gateway must not be held open inside a long-running database transaction. The exact sequence for creating the Order and PaymentAttempt, and recovery behavior after a timeout, must be specified in the Payments/Checkout implementation.
+Checkout should validate the Catalog, calculate exact amounts, and create Order/OrderItem/OrderItemAddOn plus the Payment inside one database transaction. Do not keep a long-running database transaction open during a gateway network request. Payment initiation occurs after commit through the Payment Adapter.

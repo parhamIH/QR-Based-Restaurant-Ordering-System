@@ -32,7 +32,7 @@ classDiagram
 
     StaffUser "*" -- "*" Role
     Role "*" -- "*" Permission
-    Customer "1" --> "0..*" OTPChallenge
+    Customer "0..1" --> "0..*" OTPChallenge
     Category "1" --> "0..*" Food
     Food "1" --> "0..*" FoodAddOn
     AddOn "1" --> "0..*" FoodAddOn
@@ -44,9 +44,10 @@ classDiagram
     Order "1" --> "0..*" CancellationRequest
     Order "1" --> "0..*" OrderStatusHistory
     OrderItem "1" --> "0..*" OrderItemStatusHistory
-    Order "1" --> "0..1" Payment
+    Order "1" --> "1" Payment
     Payment "1" --> "0..*" PaymentAttempt
-    Payment "1" --> "0..*" Refund
+    Payment "1" --> "0..1" Refund
+    CancellationRequest "1" --> "0..1" Refund
     Notification "1" --> "0..*" NotificationAttempt
     NotificationTemplate "1" --> "0..*" Notification
     StaffUser --> OrderStatusHistory : changes
@@ -89,7 +90,7 @@ flowchart TB
 ## ۳. نکات قبل از تبدیل به Django Models
 
 - هر ارتباط در نمودار را به ForeignKey/ManyToMany/UniqueConstraint متناظر تبدیل کنید.
-- Payment برای هر Order در نمودار به‌صورت `0..1` نمایش داده شده، اما این تصمیم باید با امکان چند Payment مستقل برای یک Order تطبیق داده شود. پیشنهاد فعلی: یک Payment تجمیعی با چند PaymentAttempt.
+- هر Order دقیقاً یک Payment دارد؛ هر Payment می‌تواند چند PaymentAttempt داشته باشد. Retry در Attempt جدید ثبت می‌شود، نه Payment جدید.
 - StaffUser/Role/Permission ممکن است از سیستم مجوز Django استفاده کند؛ مدل سفارشی فقط در صورت نیاز واقعی ساخته شود.
 - مدل Notification و NotificationTemplate برای رشد آینده در نظر گرفته شده‌اند؛ اگر در اولین برش فقط OTP ارسال می‌شود، پیاده‌سازی می‌تواند حداقلی باشد.
 - VerifiedPhoneClaim الزاماً Entity/جدول جدا نیست؛ می‌تواند نتیجه/Value Object فرایند OTP باشد.

@@ -125,9 +125,15 @@ classDiagram
     AddOn "1" --> "0..*" FoodAddOn
 ```
 
-## 6. Open Decisions
 
-- Currency unit and Decimal precision.
+## 7. Monetary Contract
+
+`Food.price` and `FoodAddOn.price` are denominated in Toman and stored with `DecimalField(max_digits=15, decimal_places=0)`. Negative values and fractional Toman amounts are rejected; Float and implicit rounding are not used. `FoodAddOn.price` is the price of that add-on for the specific Food.
+
+The monetary unit, API representation, and Provider amount conversion are documented in `money-and-gateway-design.en.md`.
+
+## 8. Open Decisions
+
 - Image management and storage.
-- Whether category ordering is manually controlled (`display_order` is proposed).
-- Maximum quantity per add-on; no specific limit is currently recorded.
+- Whether category ordering is manually managed (`display_order` is proposed).
+- Maximum quantity per add-on; no limit has been defined yet.

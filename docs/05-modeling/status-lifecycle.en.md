@@ -15,6 +15,8 @@ stateDiagram-v2
     UNKNOWN --> FAILED: later reconciliation
 ```
 
+`PaymentAttempt` records each attempt separately. If an Attempt fails while another retry is still allowed, Payment may remain `PENDING`; set `Payment.FAILED` only when the payment cycle is definitively closed.
+
 `UNKNOWN` does not mean success and must not make an Order visible to the kitchen. After the provider's final result is known, the status is updated through an idempotent operation.
 
 ## 2. OrderItem — Preparation Status
@@ -84,7 +86,7 @@ Order status must not merge Payment and Preparation into one ambiguous field. Pr
 - Cancellation status belongs to `CancellationRequest`.
 - If Order needs an aggregate `status` for queries/reports, derivation and synchronization rules must be explicit and tested.
 
-**Proposed Order names:** `PENDING_PAYMENT`, `PAID`, `IN_PREPARATION`, `READY`, `COMPLETED`, `CANCELLED`, `EXPIRED`. These have not yet been approved as a final release contract.
+**Proposed Order names:** `PENDING_PAYMENT`, `QUEUED`, `IN_PREPARATION`, `READY`, `COMPLETED`, `CANCELLATION_REQUESTED`, `CANCELLED`, `EXPIRED`. Order has no `PAID` state; successful payment is recorded in `Payment.status`. Final transition rules must be approved before implementation.
 
 ## 7. Transactional Note
 

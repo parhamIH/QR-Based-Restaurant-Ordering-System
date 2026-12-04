@@ -11,7 +11,7 @@
 
 نمودارها به‌صورت بلوک‌های متنی **Mermaid در فایل‌های Markdown** نوشته شده‌اند. بنابراین تصویر ثابت PNG یا JPEG نیستند؛ متن آن‌ها قابل ویرایش است، Git تغییراتشان را ثبت می‌کند و نمایشگرهای سازگار با Mermaid از جمله GitHub می‌توانند آن‌ها را رندر کنند.
 
-مجموعه فعلی شامل **۲۳ بلوک نمودار Mermaid** است. این نمودارها مدل دامنه و گردش‌کارهای پیشنهادی را توصیف می‌کنند و هنوز پیاده‌سازی نهایی Django Models یا Schema عملیاتی پایگاه داده نیستند.
+مجموعه فعلی شامل **۲۳ بلوک نمودار Mermaid** است. طراحی دقیق مبلغ و Gateway در `money-and-gateway-design.fa.md` اضافه شده است. این نمودارها مدل دامنه و گردش‌کارهای پیشنهادی را توصیف می‌کنند و هنوز پیاده‌سازی نهایی Django Models یا Schema عملیاتی پایگاه داده نیستند.
 
 ## ۲. فهرست نمودارها
 
@@ -80,9 +80,9 @@
 
 ### ۳.۵ Payments و Refunds
 
-- پیشنهاد فعلی یک `Payment` منطقی برای هر `Order` است (`Order` به `0..1 Payment`). این پیشنهاد باید با درگاه انتخابی و سیاست Retry تطبیق داده شود.
-- هر `Payment` می‌تواند چند `PaymentAttempt` داشته باشد (`1` به `0..*` در ERD؛ پس از شروع فرایند پرداخت انتظار می‌رود حداقل یک Attempt وجود داشته باشد).
-- هر `Payment` می‌تواند صفر یا چند `Refund` داشته باشد (`1` به `0..*`). پشتیبانی از Partial Refund یا چند Refund هنوز مشخص نشده است.
+- هر `Order` دقیقاً یک `Payment` منطقی دارد (`OneToOne`). Retryها در `PaymentAttempt`های جدید برای همان Payment ثبت می‌شوند.
+- هر `Payment` می‌تواند صفر تا چند `PaymentAttempt` داشته باشد؛ قبل از آغاز پرداخت ممکن است Attempt وجود نداشته باشد.
+- در MVP هر `Payment` حداکثر یک `Refund` کامل دارد (`1` به `0..1`) و هر `CancellationRequest` نیز حداکثر یک Refund ایجاد می‌کند.
 - موفقیت پرداخت فقط بعد از Verify سمت Backend ثبت می‌شود. Callback تکراری Provider نباید انتقال وضعیت مالی دوم ایجاد کند؛ Idempotency ضروری است.
 - تأیید `CancellationRequest` و تکمیل موفق `Refund` دو رویداد جداگانه‌اند.
 
@@ -126,7 +126,7 @@ Sequence Diagramها تعامل میان Actorها، Frontend، Application Work
 - Class Diagramها مدل دامنه پیشنهادی را توصیف می‌کنند و نمایش مستقیم Django Modelهای نهایی نیستند.
 - ERD نسخه منطقی اولیه است. نام دقیق جدول‌ها، نوع Primary Key، فیلدهای Audit، سیاست حذف، Indexها و Constraintهای دیتابیس باید پیش از Migration بازبینی شوند.
 - ERD فعلی روی موجودیت‌های اصلی تراکنشی و رابطه‌ای تمرکز دارد. طراحی تک‌رکوردی `RestaurantSettings` در مدل کلاس آمده و باید هنگام نهایی‌سازی Schema فیزیکی لحاظ شود.
-- Cardinality بین `Order` و `Payment` پیشنهادی است، نه قطعی. درگاه پرداخت و رفتار Retry/Reconciliation ممکن است نیاز به تغییر ایجاد کنند.
+- Cardinality بین `Order` و `Payment` برای MVP تثبیت شده است: دقیقاً یک Payment برای هر Order. جزئیات فنی Provider منتخب، Timeout و Reconciliation همچنان باز هستند.
 - نام دقیق Statusها و انتقال‌های مجاز باید پیش از پیاده‌سازی سرویس‌های تغییر وضعیت تأیید شوند.
 - نمودار Actorهای Use Case یک Flowchart ساده‌شده است. پیش‌شرط‌ها، جریان اصلی، جریان‌های جایگزین و استثناها در `docs/02-requirements/use-cases.fa.md` مستند شده‌اند.
 - نمودارهای فعلی اپلیکیشن یا ماژول مستقل Waiter را نمایش نمی‌دهند؛ هیچ‌کدام در Scope نسخه MVP نیستند.
@@ -135,12 +135,11 @@ Sequence Diagramها تعامل میان Actorها، Frontend، Application Work
 
 پیش از تبدیل این مدل به Django Models و Migration، موارد زیر را بررسی و تأیید کنید:
 
-1. Cardinality بین `Order` و `Payment` و راهبرد Retry پرداخت.
-2. امکان Refund چندمرحله‌ای یا Partial Refund.
-3. Enumهای نهایی و انتقال‌های مجاز برای `Order`، `OrderItem`، `Payment`، Cancellation و Refund.
-4. فیلدهای Snapshot موردنیاز برای فاکتور تاریخی.
-5. رفتار حذف Foreign Key برای Customer، رکوردهای Catalog، Table و StaffUser.
-6. Currency، دقت Decimal و قواعد گردکردن مبلغ.
-7. تک‌رکوردی بودن `RestaurantSettings` و نحوه ارجاع به کاربری که آن را به‌روزرسانی کرده است.
+1. Enumهای نهایی و انتقال‌های مجاز برای `Order`، `OrderItem`، `Payment`، Cancellation و Refund.
+2. فیلدهای Snapshot موردنیاز برای فاکتور تاریخی.
+3. رفتار حذف Foreign Key برای Customer، رکوردهای Catalog، Table و StaffUser.
+4. انتخاب Provider و استخراج قرارداد رسمی واحد مبلغ، Verify، Callback و Refund.
+5. Timeout/Expiry پرداخت معلق و روش Reconciliation.
+6. تک‌رکوردی بودن `RestaurantSettings` و نحوه ارجاع به کاربری که آن را به‌روزرسانی کرده است.
 
 فقط پس از بازبینی این تصمیم‌ها باید ERD منطقی به Schema فیزیکی پایگاه داده تبدیل شود.

@@ -38,6 +38,19 @@ This document defines high-level endpoints. Request/Response contracts, status c
 
 The checkout body submits `food_id`, quantities, and FoodAddOn identifiers/quantities. The final amount submitted by the frontend is not authoritative.
 
+Example request structure (no amount fields):
+
+```json
+{
+  "items": [
+    {"food_id": "<food-uuid>", "quantity": 2, "addons": [
+      {"food_addon_id": "<food-addon-uuid>", "quantity": 1}
+    ]}
+  ],
+  "customer_note": "<optional note>"
+}
+```
+
 ## 4. Payments
 
 | Method | Endpoint | Purpose | Access |
@@ -72,7 +85,42 @@ Proposed CRUD resources:
 
 Each resource must check the relevant Role/Permission.
 
-## 7. Contract Considerations
+## 7. Money and Gateway Contract
+
+**API unit:** Toman. All money fields in responses are numeric strings and are identified by `currency: "TOMAN"`.
+
+Checkout response example:
+
+```json
+{
+  "order": {
+    "id": "<order-uuid>",
+    "status": "PENDING_PAYMENT",
+    "subtotal": "250000",
+    "total": "275000",
+    "currency": "TOMAN"
+  },
+  "payment": {
+    "id": "<payment-uuid>",
+    "status": "PENDING",
+    "amount": "275000",
+    "currency": "TOMAN"
+  }
+}
+```
+
+- Document money fields in OpenAPI as `string` with pattern `^[0-9]+$`; they are not JSON numeric values or Floats.
+- Checkout requests accept identifiers and quantities only; no frontend amount is authoritative.
+- Use the `Idempotency-Key` header for `POST /payments/{payment_id}/initiate/`. Repeating the same key returns the same Attempt; a deliberate retry after a definitive failure uses a new key.
+- `PaymentAttempt.provider_amount` and `provider_amount_unit` store the amount/unit sent to the Provider.
+- If the Provider requires Rial, the Adapter multiplies Toman by 10; if it requires Toman, the amount is unchanged. The actual Provider contract will be taken from its official documentation after selection.
+- A Callback only triggers verification; the Backend must validate request authenticity and match amount/unit/reference according to the Provider contract. The browser Return URL alone is not proof of payment.
+- A timeout or ambiguous result is `UNKNOWN`; reconcile before creating another Attempt.
+
+See `../05-modeling/money-and-gateway-design.en.md` and ADR-0006 for details.
+
+## 8. Contract Considerations
+
 
 - The API must return validation errors in a consistent structure.
 - All list endpoints must support pagination.

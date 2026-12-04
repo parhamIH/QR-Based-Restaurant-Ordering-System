@@ -36,11 +36,19 @@ These rules are independent of implementation details and must be enforced by th
 | BR-030 | Business-hours timestamps are interpreted using the restaurant's configured time zone. | Confirmed |
 | BR-031 | Behavior for business hours that cross midnight has not been specified. | TBD |
 | BR-032 | The validity period of an order in pending-payment state and the resource-release behavior have not been specified. | TBD |
-| BR-033 | Refund amounts may depend on gateway rules; partial refunds and multiple refunds for one payment have not been decided. | TBD |
+| BR-033 | The MVP supports full refunds only; each Payment may have at most one Refund, equal to `Payment.amount`. | Confirmed |
+| BR-034 | Toman is the internal unit for all amounts; amounts must be whole, non-negative, and contain no fractional Toman. | Confirmed |
+| BR-035 | Backend financial calculations use Decimal; Float and implicit rounding are prohibited. | Confirmed |
+| BR-036 | The API exposes money as a numeric string with `currency: "TOMAN"`; Checkout does not accept an authoritative amount from the frontend. | Confirmed |
+| BR-037 | Conversion to the Gateway's required unit occurs only in the Adapter according to Provider documentation; if Rial is required, the conversion factor is 10. | Confirmed |
 
 ## Data-Consistency Rules
 
 - An order is associated with its customer and table at creation time. Deactivating or changing current entities must not erase historical order data.
 - Food and add-on names and amounts must be snapshotted in order-item data so that a historical invoice can be reconstructed.
 - An unpaid order must not be hidden from the kitchen only by a UI filter; kitchen eligibility must be enforced in a backend query or service.
+
+- Each Order has exactly one logical Payment; retries are recorded as PaymentAttempt rows.
+- Payment amount equals Order.total, and a full Refund amount equals Payment.amount.
+- Provider amount and unit are persisted for each PaymentAttempt so callbacks can be matched against the exact attempt.
 - If a payment succeeds but its callback is received twice, the system must not create duplicate orders or apply the payment-success transition twice.

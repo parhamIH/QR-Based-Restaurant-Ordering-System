@@ -15,6 +15,8 @@ stateDiagram-v2
     UNKNOWN --> FAILED: later reconciliation
 ```
 
+`PaymentAttempt` وضعیت هر تلاش را جداگانه ثبت می‌کند. اگر یک Attempt ناموفق شود ولی Retry هنوز مجاز باشد، Payment می‌تواند در `PENDING` باقی بماند؛ `Payment.FAILED` زمانی ثبت می‌شود که چرخه پرداخت به‌طور قطعی بسته شود.
+
 `UNKNOWN` موفقیت نیست و نباید Order را وارد آشپزخانه کند. پس از نتیجه قطعی Provider، وضعیت با یک عملیات idempotent به‌روزرسانی می‌شود.
 
 ## ۲. OrderItem — وضعیت آماده‌سازی
@@ -84,7 +86,7 @@ Approved بودن CancellationRequest معادل SUCCESS بودن Refund نیس�
 - Cancellation status در `CancellationRequest` باشد.
 - اگر Order برای Query و گزارش نیاز به `status` تجمیعی دارد، قواعد مشتق‌سازی/به‌روزرسانی آن باید دقیق و تست شود.
 
-**نام‌های پیشنهادی Order:** `PENDING_PAYMENT`, `PAID`, `IN_PREPARATION`, `READY`, `COMPLETED`, `CANCELLED`, `EXPIRED`. این‌ها هنوز برای انتشار نهایی تصویب نشده‌اند.
+**نام‌های پیشنهادی Order:** `PENDING_PAYMENT`, `QUEUED`, `IN_PREPARATION`, `READY`, `COMPLETED`, `CANCELLATION_REQUESTED`, `CANCELLED`, `EXPIRED`. وضعیت `PAID` در Order وجود ندارد؛ پرداخت موفق در `Payment.status` ثبت می‌شود. جزئیات نهایی انتقال وضعیت‌ها باید پیش از پیاده‌سازی تصویب شوند.
 
 ## ۷. نکته تراکنشی
 

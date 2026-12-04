@@ -1,5 +1,25 @@
 # تاریخچه تغییرات (Changelog)
 
+## [0.4.0-financial-design] - 2026-12-04
+
+### Added
+- تثبیت تومان به‌عنوان واحد مرجع داخلی تمام مبالغ.
+- تعیین `DecimalField(max_digits=15, decimal_places=0)` برای مبالغ داخلی و رد Float، مبلغ منفی و کسر تومان.
+- تعیین قرارداد API مبلغ به‌صورت رشته عددی همراه `currency: "TOMAN"`.
+- تعریف Gateway Adapter و تبدیل واحد در مرز Provider؛ تبدیل تومان به ریال در صورت الزام Provider با ضریب ۱۰.
+- ثبت مبلغ و واحد Provider در هر PaymentAttempt و تعریف سیاست Verify/Reconciliation.
+- تثبیت رابطه یک‌به‌یک Order/Payment و Retry از طریق PaymentAttempt.
+- تثبیت Refund کامل و حداکثر یک Refund برای هر Payment در MVP.
+- افزودن طراحی مالی دوزبانه و ADR-0006.
+
+### Changed
+- به‌روزرسانی ERD، Class Design، Domain Model، API Outline، Business Rules، NFR و Glossary در هر دو زبان.
+- حذف `Order.paid_at` تکراری؛ `Payment.paid_at` منبع اصلی زمان پرداخت است.
+
+### Still Open
+- انتخاب Provider واقعی و تطبیق طراحی Adapter با مستندات رسمی آن.
+- Timeout/Expiry و Reconciliation دقیق وابسته به Provider.
+
 ## [0.3.0-bilingual] - 2026-12-04
 
 ### Added

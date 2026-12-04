@@ -80,9 +80,9 @@ The following relationships are represented across the unified class diagram, mo
 
 ### 3.5 Payments and Refunds
 
-- The current proposal is one logical `Payment` per `Order` (`Order` to `0..1 Payment`). This is a design proposal and must be confirmed against the selected gateway and retry policy.
-- One `Payment` may have multiple `PaymentAttempt` records (`1` to `0..*` in the ERD; at least one attempt is expected once payment initiation starts).
-- One `Payment` may have zero or many `Refund` records (`1` to `0..*`). Support for partial or multiple refunds remains undecided.
+- Each `Order` has exactly one logical `Payment` (`OneToOne`). Retries create new `PaymentAttempt` rows for the same Payment.
+- One `Payment` may have zero or more `PaymentAttempt` records; no Attempt exists before payment initiation.
+- In the MVP, each `Payment` can have at most one full `Refund` (`1` to `0..1`), and each `CancellationRequest` can create at most one Refund.
 - A successful payment is recorded only after backend verification. A duplicate provider callback must not create a second financial state transition; idempotency is required.
 - Approval of a `CancellationRequest` and successful completion of a `Refund` are separate events.
 
@@ -126,7 +126,7 @@ The current state diagrams cover:
 - Class diagrams describe the proposed domain model; they are not a direct representation of final Django models.
 - The ERD is a logical first version. Exact table names, primary-key types, audit fields, delete policies, indexes, and database constraints must be reviewed before migrations.
 - The current ERD focuses on the main transactional and relational entities. The single-record `RestaurantSettings` design is shown in the class model and should be considered when the physical schema is finalized.
-- The `Order`–`Payment` cardinality is proposed, not irrevocably fixed. The payment gateway and retry/reconciliation behavior may require adjustment.
+- The `Order`–`Payment` cardinality is fixed for the MVP: exactly one Payment per Order. Technical details of the selected Provider, timeouts, and reconciliation remain open.
 - The exact status names and allowed transitions must be approved before implementing status-changing services.
 - The use-case actor diagram is a simplified flowchart. Detailed preconditions, main flows, alternate flows, and exceptions are documented in `docs/02-requirements/use-cases.en.md`.
 - The current diagrams do not represent a separate waiter application or waiter module; neither is included in the MVP scope.
@@ -135,12 +135,11 @@ The current state diagrams cover:
 
 Before translating this model into Django models and migrations, review and approve:
 
-1. `Order`–`Payment` cardinality and the payment retry strategy.
-2. Whether multiple or partial refunds are allowed.
-3. The final status enums and permitted transitions for `Order`, `OrderItem`, `Payment`, cancellation, and refund.
-4. Snapshot fields required for historical invoices.
-5. Foreign-key deletion behavior for customers, catalog records, tables, and staff users.
-6. Currency, decimal precision, and amount-rounding rules.
-7. Whether `RestaurantSettings` is a singleton row and how its updater is referenced.
+1. The final status enums and permitted transitions for `Order`, `OrderItem`, `Payment`, cancellation, and refund.
+2. Snapshot fields required for historical invoices.
+3. Foreign-key deletion behavior for customers, catalog records, tables, and staff users.
+4. Select the Provider and review its official amount unit, Verify, Callback, and Refund contract.
+5. Define pending-payment timeout/expiry and reconciliation.
+6. Confirm whether `RestaurantSettings` is a singleton row and how its updater is referenced.
 
 Only after these decisions are reviewed should the logical ERD be converted into the physical database schema.

@@ -22,6 +22,11 @@ This document defines the expected quality attributes of the system. The busines
 - NFR-INT-05: Key relationships among Customer, Table, Order, OrderItem, and Payment must be protected by database constraints.
 - NFR-INT-06: An `OrderItem` status may change only through permitted lifecycle transitions.
 
+
+- NFR-INT-07: All monetary operations must use Decimal; fractional Toman, negative amounts, Float, and implicit rounding must be rejected.
+- NFR-INT-08: The amount and unit sent to the Gateway must be persisted for each PaymentAttempt, and Verify results must be matched against those values.
+- NFR-INT-09: Payment, Order, and Refund must preserve the defined monetary equalities: Payment.amount = Order.total and, in the MVP, Refund.amount = Payment.amount.
+
 ## 3. Reliability and Recovery
 
 - NFR-REL-01: An SMS-service failure must not mark a mobile number as verified.

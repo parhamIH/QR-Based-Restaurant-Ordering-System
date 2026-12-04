@@ -2,48 +2,52 @@
 
 ## ۱. Order
 
-**مسئولیت:** ثبت یک خرید مستقل و نگهداری Snapshot و وضعیت کلی آن.
+**مسئولیت:** ثبت یک خرید مستقل، نگهداری Snapshot مبلغ و مدیریت وضعیت کلی سفارش.
 
 **فیلدهای پیشنهادی**
 - `id: UUID`
 - `customer_id: FK(Customer)`
 - `table_id: FK(RestaurantTable)`
-- `order_number: string` (نمایشی/قابل خواندن؛ نحوه تولید TBD)
+- `order_number: string` (نمایشی/قابل خواندن؛ روش تولید باید تعیین شود)
 - `status: OrderStatus`
-- `subtotal: Decimal`
-- `total: Decimal`
-- `currency: string` (واحد نهایی TBD)
+- `subtotal: Decimal(15, 0)` — تومان
+- `total: Decimal(15, 0)` — تومان
+- `currency: string = "TOMAN"` — شناسه داخلی واحد، نه کد ISO 4217
 - `customer_note: text | null`
-- `created_at`, `updated_at`, `paid_at: datetime | null`
+- `created_at`, `updated_at`
+
+**فیلد حذف‌شده:** `paid_at` در Order نگهداری نمی‌شود؛ زمان پرداخت موفق فقط در `Payment.paid_at` مرجع است.
 
 **رفتارها**
 - `calculate_totals()` (یا محاسبه در Domain/Application Service)
 - `mark_pending_payment()`
-- `mark_paid()` پس از Verify موفق Payment
+- `mark_queued_after_verified_payment()`
 - `request_cancellation()`
 - `can_be_cancelled()` بر اساس Policy نهایی
 
 **قواعد**
 - هر Checkout یک Order جدید می‌سازد.
+- هر Order دقیقاً یک Payment منطقی دارد که در همان جریان Checkout با مبلغ برابر `Order.total` ایجاد می‌شود.
 - Snapshot قیمت/نام آیتم‌ها باید مستقل از Catalog حفظ شود.
 - Order پرداخت‌نشده برای Kitchen قابل مشاهده نیست.
+- وضعیت مالی در Payment نگهداری می‌شود؛ Order نباید وضعیت موازی `PAID` داشته باشد. بعد از Verify موفق، Order به وضعیت عملیاتی قابل نمایش برای آشپزخانه مانند `QUEUED` می‌رود.
 
 ## ۲. OrderItem
 
 **فیلدهای پیشنهادی**
 - `id: UUID`
 - `order_id: FK(Order)`
-- `food_id: FK(Food)` برای ارجاع تاریخی/تحلیلی در صورت حفظ رکورد
+- `food_id: FK(Food)` برای Traceability، در صورت حفظ رکورد
 - `food_name_snapshot: string`
-- `unit_price_snapshot: Decimal`
+- `unit_price_snapshot: Decimal(15, 0)` — تومان
 - `quantity: positive integer`
-- `line_total: Decimal`
+- `line_total: Decimal(15, 0)` — تومان؛ مقدار محاسبه و Snapshotشده در Checkout
 - `preparation_status: OrderItemStatus`
 - `special_instructions: text | null`
 - `created_at`, `updated_at`
 
 **رفتارها**
-- `calculate_line_total()`
+- `calculate_line_total()` با Decimal
 - `change_preparation_status(new_status)` با بررسی انتقال مجاز
 - `mark_ready()` در صورت معتبر بودن انتقال
 
@@ -56,9 +60,9 @@
 - `order_item_id: FK(OrderItem)`
 - `food_addon_id: FK(FoodAddOn)` برای Traceability، در صورت حفظ رکورد
 - `addon_name_snapshot: string`
-- `unit_price_snapshot: Decimal`
+- `unit_price_snapshot: Decimal(15, 0)` — تومان
 - `quantity: positive integer`
-- `line_total: Decimal`
+- `line_total: Decimal(15, 0)` — تومان
 
 **قواعد**
 - برای هر AddOn انتخاب‌شده تعداد ثبت می‌شود.
@@ -82,7 +86,7 @@
 - `approve(staff_user, note)`
 - `reject(staff_user, note)`
 
-در MVP شروط زمانی/وضعیتی واجد شرایط بودن لغو باید پیش از نهایی‌کردن Policy تعیین شود.
+در MVP حداکثر یک درخواست `PENDING` برای هر Order مجاز است. شروط زمانی/وضعیتی واجد شرایط بودن لغو باید پیش از نهایی‌کردن Policy تعیین شود.
 
 ## ۵. تاریخچه وضعیت
 
@@ -94,32 +98,40 @@
 
 تاریخچه برای ردیابی و عیب‌یابی نگهداری می‌شود؛ وضعیت جاری همچنان روی رکورد اصلی قابل دسترسی است.
 
-## ۶. وضعیت‌های اولیه پیشنهادی
+## ۶. سیاست مالی و Snapshot
+
+- تمام مبالغ این ماژول تومان صحیح و از نوع Decimal با `max_digits=15`, `decimal_places=0` هستند.
+- `Order.subtotal` جمع ردیف‌های غذا و افزودنی است؛ در MVP هزینه اضافه نداریم، پس `Order.total = Order.subtotal`.
+- `Order.total` و `Payment.amount` هنگام ایجاد Payment باید برابر باشند و پس از Checkout برای آن چرخه تغییر نمی‌کنند.
+- Frontend مبلغ نمی‌فرستد؛ Backend قیمت جاری را دوباره بررسی و Snapshot می‌کند.
+- جزئیات تبدیل تومان به واحد درگاه در ماژول Payments نگهداری می‌شود، نه در Orders.
+
+## ۷. وضعیت‌های اولیه پیشنهادی
 
 ### Order
 
 - `PENDING_PAYMENT`
-- `PAID` یا `CONFIRMED` (نام نهایی باید یکی شود)
+- `QUEUED`
 - `IN_PREPARATION` (در صورت نیاز به تجمیع وضعیت آیتم‌ها)
 - `READY` (تمام آیتم‌های لازم آماده)
 - `COMPLETED`
 - `CANCELLATION_REQUESTED`
 - `CANCELLED`
-- `PAYMENT_FAILED` / `EXPIRED` (جزئیات سیاست TBD)
+- `EXPIRED` (پس از تعیین سیاست انقضا)
 
-این فهرست هنوز قرارداد قطعی نیست. پیشنهاد مهم: وضعیت پرداخت را تا حد امکان در Payment نگه دارید و وضعیت آماده‌سازی/لغو Order را از هم تفکیک کنید تا یک Enum بیش از حد مسئولیت نگیرد.
+وضعیت موفقیت مالی در `Payment.status` است و وضعیت `PAID` در Order تکرار نمی‌شود.
 
 ### OrderItem
 
-- `PENDING` یا `QUEUED`
+- `QUEUED`
 - `PREPARING`
 - `READY`
 - `COMPLETED` (در صورت نیاز به تکمیل مستقل آیتم)
 - `CANCELLED` (در صورت تأیید لغو آیتم)
 
-انتقال‌های مجاز و نام دقیق وضعیت‌ها باید در یک State Transition Table تصویب شود.
+انتقال‌های مجاز باید در State Transition Table تصویب شوند.
 
-## ۷. نمودار کلاس اولیه
+## ۸. نمودار کلاس
 
 ```mermaid
 classDiagram
@@ -129,11 +141,11 @@ classDiagram
       UUID table_id
       string order_number
       OrderStatus status
-      Decimal subtotal
-      Decimal total
-      datetime paid_at
+      Decimal subtotal_toman
+      Decimal total_toman
+      string currency_TOMAN
       calculate_totals()
-      mark_paid()
+      mark_queued_after_verified_payment()
       request_cancellation()
     }
     class OrderItem {
@@ -141,19 +153,20 @@ classDiagram
       UUID order_id
       UUID food_id
       string food_name_snapshot
-      Decimal unit_price_snapshot
+      Decimal unit_price_snapshot_toman
       int quantity
-      Decimal line_total
+      Decimal line_total_toman
       OrderItemStatus preparation_status
+      calculate_line_total()
       change_preparation_status()
     }
     class OrderItemAddOn {
       UUID id
       UUID order_item_id
       string addon_name_snapshot
-      Decimal unit_price_snapshot
+      Decimal unit_price_snapshot_toman
       int quantity
-      Decimal line_total
+      Decimal line_total_toman
     }
     class CancellationRequest {
       UUID id
@@ -168,6 +181,6 @@ classDiagram
     Order "1" --> "0..*" CancellationRequest
 ```
 
-## ۸. تراکنش Checkout
+## ۹. تراکنش Checkout
 
-Checkout باید تا حد امکان عملیات اعتبارسنجی و ایجاد Order را در یک Transaction دیتابیس انجام دهد. ارتباط شبکه‌ای با درگاه نباید داخل Transaction طولانی DB باز نگه داشته شود. ترتیب دقیق ایجاد Order و PaymentAttempt، و مدیریت وضعیت در صورت Timeout باید در پیاده‌سازی Payments/Checkout مشخص شود.
+Checkout باید اعتبارسنجی Catalog، محاسبه دقیق مبلغ، ایجاد Order/OrderItem/OrderItemAddOn و ایجاد Payment را در یک Transaction دیتابیس انجام دهد. ارتباط شبکه‌ای با درگاه نباید داخل Transaction طولانی DB باز نگه داشته شود. آغاز پرداخت پس از Commit و در Payment Adapter انجام می‌شود.

@@ -32,7 +32,7 @@ classDiagram
 
     StaffUser "*" -- "*" Role
     Role "*" -- "*" Permission
-    Customer "1" --> "0..*" OTPChallenge
+    Customer "0..1" --> "0..*" OTPChallenge
     Category "1" --> "0..*" Food
     Food "1" --> "0..*" FoodAddOn
     AddOn "1" --> "0..*" FoodAddOn
@@ -44,9 +44,10 @@ classDiagram
     Order "1" --> "0..*" CancellationRequest
     Order "1" --> "0..*" OrderStatusHistory
     OrderItem "1" --> "0..*" OrderItemStatusHistory
-    Order "1" --> "0..1" Payment
+    Order "1" --> "1" Payment
     Payment "1" --> "0..*" PaymentAttempt
-    Payment "1" --> "0..*" Refund
+    Payment "1" --> "0..1" Refund
+    CancellationRequest "1" --> "0..1" Refund
     Notification "1" --> "0..*" NotificationAttempt
     NotificationTemplate "1" --> "0..*" Notification
     StaffUser --> OrderStatusHistory : changes
@@ -89,7 +90,7 @@ flowchart TB
 ## 3. Notes Before Translating the Diagrams into Django Models
 
 - Map each association to an appropriate `ForeignKey`, `ManyToManyField`, or `UniqueConstraint`.
-- Payment is shown as `0..1` per Order in the diagram, but this must be checked against the possibility of multiple independent payments for one order. The current proposal is one aggregate Payment with multiple PaymentAttempts.
+- Each Order has exactly one Payment; retries are recorded as new PaymentAttempt rows for the same Payment. In the MVP, each Payment can have at most one full Refund.
 - StaffUser/Role/Permission may use Django's permission system; custom models should be created only if there is a real requirement.
 - Notification and NotificationTemplate are included for future growth. If the first implementation sends only OTP messages, the implementation can remain minimal.
 - `VerifiedPhoneClaim` does not necessarily need a separate entity/table; it can be the result/value object of the OTP workflow.

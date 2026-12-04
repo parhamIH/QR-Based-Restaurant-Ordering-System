@@ -25,8 +25,8 @@ The domain is divided into eight areas: staff identity, customer identity, Catal
 - A Customer can place multiple Orders.
 - An Order contains one or more OrderItems.
 - Each OrderItem references one Food and may contain multiple OrderItemAddOn records.
-- Each Order has one payment flow in the current proposal: one Payment per Order, with multiple PaymentAttempts per Payment.
-- A Payment may have associated Refund records; the number and policy for multiple refunds are TBD.
+- Each Order has exactly one Payment; each Payment may have zero or more PaymentAttempts, and retries are recorded as new Attempts for the same Payment.
+- In the MVP, each Payment can have at most one full Refund; its amount equals the Payment amount.
 - An Order may have multiple CancellationRequest and OrderStatusHistory records.
 - An OrderItem may have multiple OrderItemStatusHistory records.
 - StaffUser and Role are many-to-many; Role and Permission are also many-to-many.
@@ -52,15 +52,15 @@ CancellationRequest represents the business decision to cancel; Refund represent
 ## 5. Proposed Data Types
 
 - Entity identifiers: UUID is proposed.
-- Amounts: Decimal with appropriate precision, not Float.
+- Amounts: `DecimalField(max_digits=15, decimal_places=0)` in Toman; Float is prohibited.
 - Event timestamps: timezone-aware DateTime.
 - Mobile numbers: store a canonical/normalized value in a dedicated field; the final format depends on the target country/provider.
-- Snapshot prices and currency: the currency and monetary unit must be specified in project settings; the final unit has not yet been recorded.
+- All internal amounts use Toman (`TOMAN`); the API serializes money as a numeric string and provider-unit conversion occurs only in the Adapter.
 
 ## 6. Items to Finalize Before Migrations
 
 - Complete status sets for Order, Payment, Refund, and OrderItem.
-- Final Payment-to-Order cardinality and multiple-PaymentAttempt policy.
+- Actual Gateway Provider and its technical contract; Order-to-Payment cardinality and the PaymentAttempt retry model are fixed.
 - Behavior when Customer or Food is changed/deleted (hard deletion of historical data is not preferred).
-- Numeric/currency fields and amount-rounding rules.
+- Select the Provider and review its official amount-unit, Verify, Callback, and Refund contract; the internal Toman unit and Decimal precision are fixed.
 - QR-token type and lifecycle.

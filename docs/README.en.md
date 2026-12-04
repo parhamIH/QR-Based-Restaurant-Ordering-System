@@ -1,7 +1,7 @@
 # QR-Based Restaurant Ordering System — Documentation Index
 
 **Project:** QR-Based Restaurant Ordering System  
-**Documentation version:** `0.3.0-bilingual`  
+**Documentation version:** `0.4.0-financial-design`  
 **Status:** Reconstructed bilingual engineering baseline  
 **Last updated:** 2026-12-04
 
@@ -35,8 +35,21 @@ The Markdown and Mermaid diagrams are kept structurally aligned. Technical class
 
 - **Confirmed:** Core QR ordering flow, payment before kitchen visibility, persistent customer account with verified mobile number, independent orders, optional quantity-based add-ons, item-level preparation status, Modular Monolith, and React/Django/PostgreSQL stack.
 - **Proposed for the MVP:** REST Polling for status updates, Docker Compose for development, and server-side validation during checkout.
-- **Open/TBD:** Staff authentication method (Session or JWT), expiration of unpaid orders, business hours crossing midnight, the role allowed to record `COMPLETED`, gateway-specific details, and numeric NFR targets.
+- **Open/TBD:** Staff authentication method (Session or JWT), expiration of unpaid orders, business hours crossing midnight, the role allowed to record `COMPLETED`, the selected Provider contract, pending-order expiry policy, and numeric NFR targets.
+
+## Accepted Financial Decisions
+
+
+- **Financial decisions fixed in 0.4.0:** Toman internal unit, `DecimalField(max_digits=15, decimal_places=0)`, string-based API amounts, one-to-one Order/Payment, retries through PaymentAttempt, and the Gateway Adapter boundary.
+- **MVP Refund:** full refunds only; at most one Refund per Payment.
 
 ## Working Principle
 
 Record a new requirement or decision in these documents first, then update the design and code accordingly. Documentation must remain synchronized with implementation.
+
+## Money and Gateway Design
+
+- [Persian money and gateway design](05-modeling/money-and-gateway-design.fa.md)
+- [Money and Gateway Design — English](05-modeling/money-and-gateway-design.en.md)
+- [ADR-0006 — Persian](07-decisions/0006-toman-money-unit-and-gateway-adapter.fa.md)
+- [ADR-0006 — English](07-decisions/0006-toman-money-unit-and-gateway-adapter.en.md)
