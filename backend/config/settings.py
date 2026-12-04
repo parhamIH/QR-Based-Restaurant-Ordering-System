@@ -34,6 +34,8 @@ DEBUG = DEBUG_VALUE in {"true", "1", "yes", "on"}
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
+AUTH_USER_MODEL = "identity.User"
+
 if not SECRET_KEY or SECRET_KEY == "replace-me":
     raise RuntimeError(
         "DJANGO_SECRET_KEY must be configured in the root .env file."
@@ -67,6 +69,8 @@ INSTALLED_APPS = [
     "corsheaders",
 
     # Project applications will be added here
+    "apps.identity.apps.IdentityConfig",
+
 ]
 
 
