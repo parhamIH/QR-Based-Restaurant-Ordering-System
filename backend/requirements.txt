@@ -1,0 +1,15 @@
+# Core Framework
+Django==5.2.20
+djangorestframework==3.18.3
+
+# Database
+psycopg[binary]==3.3.9
+
+# Environment Configuration
+python-dotenv==1.2.4
+
+# Frontend Integration
+django-cors-headers==4.9.0
+
+# Timezone Database
+tzdata==2026.6
