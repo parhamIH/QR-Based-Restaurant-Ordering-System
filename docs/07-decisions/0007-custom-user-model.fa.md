@@ -1,4 +1,4 @@
-# ADR 0004: Custom User Model
+# ADR-0007: مدل کاربر سفارشی (Custom User Model)
 
 - Status: Accepted
 - Date: 2026-12-05

@@ -16,3 +16,12 @@ The verified mobile number is the key for a Customer account. The first successf
 - The mobile number must be normalized and unique.
 - Order access must be restricted to the owning Customer.
 - OTP policy (length, expiry, retry, rate limit, and token/session) must be specified before release.
+
+## OTP Authentication Implementation
+
+The operational OTP policy and temporary challenge
+storage are defined in ADR-0008.
+
+Temporary OTP data is stored in Redis, while
+persistent customer account information remains
+in PostgreSQL.
