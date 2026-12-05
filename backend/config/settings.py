@@ -226,3 +226,18 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 # ==================================================
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# ==================================================
+# REDIS CONFIGURATION
+# ==================================================
+
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "redis://127.0.0.1:6380/0",
+)
+
+REDIS_KEY_PREFIX = os.getenv(
+    "REDIS_KEY_PREFIX",
+    "qr_restaurant:",
+)

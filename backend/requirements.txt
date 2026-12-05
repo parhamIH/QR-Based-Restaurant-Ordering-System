@@ -13,3 +13,6 @@ django-cors-headers==4.9.0
 
 # Timezone Database
 tzdata==2026.6
+
+# Redis Client
+redis==8.2.0
