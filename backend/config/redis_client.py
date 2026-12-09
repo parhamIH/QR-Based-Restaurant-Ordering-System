@@ -21,31 +21,25 @@ def get_redis_client() -> redis.Redis:
         health_check_interval=30,
     )
 
-
 def build_redis_key(*parts: str) -> str:
-    """
-    Build a Redis key using the project's configured namespace.
-
-    Example:
-        build_redis_key("customer_auth", "otp", "challenge_123")
-
-    Result:
-        qr_restaurant:customer_auth:otp:challenge_123
-    """
     if not parts:
         raise ValueError("At least one Redis key component is required.")
 
     normalized_parts = []
 
     for part in parts:
-        if not isinstance(part, str) or not part.strip(":"):
+        if not isinstance(part, str):
             raise ValueError("Redis key components must be non-empty strings.")
 
-        normalized_parts.append(part.strip(":"))
+        normalized_part = part.strip().strip(":")
+
+        if not normalized_part:
+            raise ValueError("Redis key components must be non-empty strings.")
+
+        normalized_parts.append(normalized_part)
 
     prefix = settings.REDIS_KEY_PREFIX.strip(":")
-
     if not prefix:
-        raise ValueError("REDIS_KEY_PREFIX must not be empty.")
+        raise ValueError("Redis key prefix must not be empty.")
 
     return ":".join([prefix, *normalized_parts])
