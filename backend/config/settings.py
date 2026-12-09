@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-
+from datetime import timedelta
 
 # ==================================================
 # PATH CONFIGURATION
@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     # Third-party applications
     "rest_framework",
     "corsheaders",
+    "rest_framework_simplejwt.token_blacklist",
 
     # Project applications will be added here
     "apps.identity.apps.IdentityConfig",
@@ -279,3 +280,41 @@ SMS_PROVIDER = os.getenv("SMS_PROVIDER", "kavenegar").strip().lower()
 SMS_API_KEY = os.getenv("SMS_API_KEY", "").strip()
 SMS_TEMPLATE_NAME = os.getenv("SMS_TEMPLATE_NAME", "").strip()
 SMS_TIMEOUT = int(os.getenv("SMS_TIMEOUT", "10"))
+
+
+# ==================================================
+# JWT AUTHENTICATION CONFIGURATION
+# ==================================================
+
+JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY", "").strip()
+
+if not JWT_SIGNING_KEY:
+    raise RuntimeError("JWT_SIGNING_KEY must be configured.")
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.customer_auth.authentication.RevocationAwareJWTAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=10),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+
+    "UPDATE_LAST_LOGIN": False,
+
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": JWT_SIGNING_KEY,
+
+    "AUTH_HEADER_TYPES": ("Bearer",),
+
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+
+}
