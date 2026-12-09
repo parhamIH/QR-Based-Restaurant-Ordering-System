@@ -28,7 +28,41 @@ PostgreSQL remains the primary database and the source of truth for persistent b
 - Delivery method: SMS
 - OTP usage: Single-use
 
-## 4. Data Stored in Redis
+## 4. Rate Limiting Policies
+
+To prevent excessive SMS delivery, OTP endpoint abuse, and automated attacks, the following limits will be enforced:
+
+| Limit Type | Maximum Requests | Time Window |
+|---|---:|---:|
+| Phone OTP Requests | 5 requests | 15 minutes |
+| IP OTP Requests | 50 requests | 15 minutes |
+
+Additionally, a mandatory 60-second cooldown will be enforced between consecutive OTP requests for the same phone number.
+
+**Selected Algorithm: Fixed Window Counter**
+
+15-minute windows will be calculated using the Redis server's time. This ensures that all application processes use a shared time reference.
+
+**Counting Rules:**
+
+- The phone-based cooldown is checked first.
+- Requests rejected because an active cooldown exists do not increment the 15-minute counters.
+- Requests that pass the cooldown check are counted in both the phone and IP counters, even if they are subsequently rejected because a rate limit has been exceeded.
+- Requests accepted by the rate limiter consume their quota even if SMS delivery subsequently fails.
+
+**Atomicity:**
+
+Cooldown validation, counter increments, limit checks, and cooldown creation must be executed atomically. A Redis Lua Script will be used to prevent concurrent requests from bypassing the limits.
+
+**Privacy:**
+
+Raw phone numbers and IP addresses must not appear in Redis keys. HMAC-derived identifiers will be used instead, with a dedicated secret separate from the OTP digest secret.
+
+**Failure Policy:**
+
+If Redis is unavailable, OTP requests must be rejected (Fail Closed). PostgreSQL must not be used as a temporary fallback.
+
+## 5. Data Stored in Redis
 
 - Temporary OTP challenge identifier
 - HMAC digest of the OTP
@@ -41,7 +75,7 @@ Phone numbers will not be exposed directly in Redis key names. A keyed HMAC-deri
 
 OTP values must never be stored in plaintext or written to application logs.
 
-## 5. Security Considerations
+## 6. Security Considerations
 
 - Generate OTP codes using a cryptographically secure random generator.
 - Store an HMAC digest instead of the original OTP.
@@ -54,7 +88,7 @@ OTP values must never be stored in plaintext or written to application logs.
 
 OTP verification and consumption must be performed atomically.
 
-## 6. Storage Responsibilities
+## 7. Storage Responsibilities
 
 ### Redis
 
@@ -66,7 +100,7 @@ Responsible for persistent information, including users, identity information, a
 
 Redis is not a replacement for PostgreSQL and will not store persistent business entities.
 
-## 7. Consequences
+## 8. Consequences
 
 Benefits:
 
@@ -83,7 +117,7 @@ Trade-offs:
 - A Redis restart may invalidate active OTP challenges, requiring customers to request new codes.
 - Production availability and persistence policies must be evaluated separately.
 
-## 8. Scope
+## 9. Scope
 
 This decision covers temporary OTP storage and rate limiting only.
 

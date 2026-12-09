@@ -41,28 +41,60 @@ sequenceDiagram
 
     Customer->>UI: Enter phone number
     UI->>API: Request OTP
-    API->>CA: request_otp(phone, client_ip)
+    API->>CA: request_otp(phone, trusted_client_ip)
 
-    CA->>Redis: Check phone/IP rate limits and resend cooldown
+    CA->>CA: Validate and normalize phone to E.164
+    CA->>CA: Derive HMAC identifiers for phone and IP
+    CA->>Redis: Execute atomic rate-limit Lua Script
 
-    alt Rate limit or cooldown exceeded
-        Redis-->>CA: Request rejected
-        CA-->>API: Rate limit response
-        API-->>UI: Request rejected
+    Note over CA,Redis: Phone: 5 / 15m<br/>IP: 50 / 15m<br/>Cooldown: 60s
+
+    alt Active phone cooldown
+        Redis-->>CA: COOLDOWN + retry_after
+        CA-->>API: Rate limit rejection
+        API-->>UI: HTTP 429 + Retry-After
+    else Phone or IP limit exceeded
+        Redis-->>CA: RATE_LIMITED + retry_after
+        CA-->>API: Rate limit rejection
+        API-->>UI: HTTP 429 + Retry-After
     else Request allowed
-        Redis-->>CA: Request allowed
+        Redis-->>CA: ALLOWED (counters updated; cooldown created)
+
         CA->>CA: Generate 6-digit OTP using CSPRNG
         CA->>CA: Calculate HMAC-SHA256 digest
-        CA->>Redis: Store digest and challenge state
-        Note over CA,Redis: Challenge TTL = 120 seconds<br/>Resend cooldown = 60 seconds
+        CA->>Redis: Store challenge digest and state
+
+        Note over CA,Redis: Challenge TTL = 120 seconds
+
         CA->>Notify: Request SMS delivery
         Notify->>SMS: Submit OTP message
-        SMS-->>Notify: Provider response
+        SMS-->>Notify: Provider submission result
         Notify-->>CA: Delivery submission result
+
         CA-->>API: OTP request result
         API-->>UI: Request response
     end
+
+    Note over CA,Redis: Any Redis failure must stop the workflow with HTTP 503. No PostgreSQL fallback is allowed.
 ```
+
+#### سیاست اجرایی Rate Limiting
+
+- محدودیت درخواست برای هر شماره تلفن برابر با ۵ درخواست در هر پنجره ۱۵ دقیقه‌ای است.
+- محدودیت درخواست برای هر IP برابر با ۵۰ درخواست در هر پنجره ۱۵ دقیقه‌ای است.
+- فاصله اجباری بین درخواست‌های متوالی برای یک شماره تلفن ۶۰ ثانیه است.
+- پنجره‌های زمانی بر اساس زمان سرور Redis محاسبه می‌شوند.
+- شماره تلفن پیش از تولید شناسه HMAC باید به قالب استاندارد E.164 تبدیل شود.
+- IP درخواست‌کننده باید از اطلاعات معتبر سمت سرور استخراج شود. هدرهایی مانند `X-Forwarded-For` فقط در صورت استفاده از Reverse Proxy مورد اعتماد و پیکربندی صحیح آن مجاز هستند.
+- برای تولید شناسه‌های HMAC شماره تلفن و IP از Secret اختصاصی استفاده می‌شود. این Secret باید مستقل از Secret مربوط به Digest کد OTP باشد.
+- بررسی Cooldown، افزایش شمارنده‌های Phone و IP، بررسی سقف مجاز و ایجاد Cooldown باید در یک Redis Lua Script به‌صورت اتمیک اجرا شوند.
+- درخواست‌هایی که در مرحله Cooldown رد می‌شوند، شمارنده‌های ۱۵ دقیقه‌ای را افزایش نمی‌دهند.
+- درخواست‌هایی که از مرحله Cooldown عبور می‌کنند، در هر دو شمارنده ثبت می‌شوند؛ حتی اگر یکی از محدودیت‌ها نقض شده باشد.
+- Cooldown فقط برای درخواست‌هایی ثبت می‌شود که هر دو محدودیت Phone و IP را رعایت کرده باشند.
+- در صورت عبور از محدودیت، API باید پاسخ HTTP 429 همراه با هدر `Retry-After` برگرداند. این مقدار بر اساس زمان باقی‌مانده تا رفع محدودیت محاسبه می‌شود.
+- اگر هر دو محدودیت Phone و IP هم‌زمان نقض شده باشند، زمان انتظار باید بر اساس بیشترین زمان باقی‌مانده میان محدودیت‌های نقض‌شده محاسبه شود.
+- درخواست‌هایی که از Rate Limiter مجوز گرفته‌اند، سهمیه خود را مصرف می‌کنند؛ حتی اگر ارسال SMS در مرحله بعدی ناموفق باشد.
+- در صورت عدم دسترسی به Redis، API باید خطای کنترل‌شده HTTP 503 برگرداند و از PostgreSQL به‌عنوان جایگزین استفاده نکند.
 
 ### ۲.۲. تأیید کد OTP
 
