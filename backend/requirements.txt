@@ -16,3 +16,6 @@ tzdata==2026.6
 
 # Redis Client
 redis==8.2.0
+
+# SMS Provider
+kavenegar==1.1.2

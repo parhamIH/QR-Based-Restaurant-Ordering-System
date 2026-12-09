@@ -70,6 +70,7 @@ INSTALLED_APPS = [
 
     # Project applications will be added here
     "apps.identity.apps.IdentityConfig",
+    "apps.customer_auth.apps.CustomerAuthConfig",
 
 ]
 
@@ -241,3 +242,40 @@ REDIS_KEY_PREFIX = os.getenv(
     "REDIS_KEY_PREFIX",
     "qr_restaurant:",
 )
+
+# ==================================================
+# OTP CONFIGURATION
+# ==================================================
+
+OTP_DIGEST_SECRET = os.getenv("OTP_DIGEST_SECRET", "")
+OTP_IDENTIFIER_SECRET = os.getenv("OTP_IDENTIFIER_SECRET", "")
+
+OTP_CHALLENGE_TTL = 120
+OTP_MAX_ATTEMPTS = 5
+
+# OTP RATE LIMITING CONFIGURATION
+
+OTP_PHONE_RATE_LIMIT = int(
+    os.getenv("OTP_PHONE_RATE_LIMIT", "5")
+)
+
+OTP_IP_RATE_LIMIT = int(
+    os.getenv("OTP_IP_RATE_LIMIT", "50")
+)
+
+OTP_RATE_LIMIT_WINDOW_SECONDS = int(
+    os.getenv("OTP_RATE_LIMIT_WINDOW_SECONDS", "900")
+)
+
+OTP_RESEND_COOLDOWN_SECONDS = int(
+    os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60")
+)
+
+# ==================================================
+# SMS PROVIDER CONFIGURATION
+# ==================================================
+
+SMS_PROVIDER = os.getenv("SMS_PROVIDER", "kavenegar").strip().lower()
+SMS_API_KEY = os.getenv("SMS_API_KEY", "").strip()
+SMS_TEMPLATE_NAME = os.getenv("SMS_TEMPLATE_NAME", "").strip()
+SMS_TIMEOUT = int(os.getenv("SMS_TIMEOUT", "10"))
