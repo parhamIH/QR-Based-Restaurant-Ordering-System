@@ -21,3 +21,6 @@ redis==8.2.0
 kavenegar==1.1.2
 
 djangorestframework-simplejwt==5.5.1
+
+# Development Utilities
+django-extensions==4.1

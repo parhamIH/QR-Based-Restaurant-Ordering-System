@@ -29,7 +29,7 @@ class TokenRefreshAPITests(TestCase):
 
         # Store its identifier for blacklist assertions.
         self.old_jti = RefreshToken(self.raw_refresh)["jti"]
-        
+
     def get_csrf_token(self):
         response = self.client.get(self.csrf_url)
 
@@ -166,7 +166,7 @@ class TokenRefreshAPITests(TestCase):
 
         return str(refresh)
 
-    
+
     def test_old_refresh_token_is_rejected_after_token_version_changes(self):
         csrf_token = self.get_csrf_token()
         self.set_refresh_cookie(self.raw_refresh)
