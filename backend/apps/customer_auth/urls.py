@@ -3,10 +3,17 @@ from django.urls import path
 from apps.customer_auth.views import (
     OTPRequestView,
     OTPVerifyView,
+    TokenRefreshCookieView,
+    csrf_token_view,
 )
 
 
 urlpatterns = [
+    path(
+        "csrf/",
+        csrf_token_view,
+        name="csrf-token",
+    ),
     path(
         "otp/request/",
         OTPRequestView.as_view(),
@@ -16,5 +23,10 @@ urlpatterns = [
         "otp/verify/",
         OTPVerifyView.as_view(),
         name="otp-verify",
+    ),
+    path(
+        "token/refresh/",
+        TokenRefreshCookieView.as_view(),
+        name="token-refresh",
     ),
 ]

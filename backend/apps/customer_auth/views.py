@@ -1,5 +1,3 @@
-from django.core.exceptions import ImproperlyConfigured
-
 from django.conf import settings
 
 from redis.exceptions import RedisError
@@ -26,8 +24,24 @@ from apps.customer_auth.services.otp import (
     verify_otp,
 )
 
+from django.core.exceptions import (
+    ImproperlyConfigured,
+    ObjectDoesNotExist,
+)
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import (
+    csrf_protect,
+    ensure_csrf_cookie,
+)
+from django.views.decorators.http import require_GET
 
+from rest_framework.exceptions import AuthenticationFailed
 
+from apps.customer_auth.serializers import TokenVersionRefreshSerializer
+from rest_framework_simplejwt.exceptions import TokenError
+@method_decorator(csrf_protect, name="dispatch")
 class OTPRequestView(APIView):
     # OTP requests are public and do not require an existing JWT.
     authentication_classes = []
@@ -80,7 +94,7 @@ class OTPRequestView(APIView):
             status=status.HTTP_200_OK,
         )
 
-
+@method_decorator(csrf_protect, name="dispatch")
 class OTPVerifyView(APIView):
     # OTP verification does not require an existing JWT.
     authentication_classes = []
@@ -133,8 +147,11 @@ class OTPVerifyView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        # Generate a refresh token and its corresponding access token.
         refresh = RefreshToken.for_user(user)
+
+        # Store the user's current token generation in the JWT.
+        refresh["token_version"] = user.token_version
+
         access = str(refresh.access_token)
 
         response = Response(
@@ -146,17 +163,99 @@ class OTPVerifyView(APIView):
             status=status.HTTP_200_OK,
         )
 
-        # Keep the refresh token out of JavaScript-accessible response data.
-        refresh_lifetime = settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
-
-        response.set_cookie(
-            key="refresh_token",
-            value=str(refresh),
-            max_age=int(refresh_lifetime.total_seconds()),
-            httponly=True,
-            secure=not settings.DEBUG,
-            samesite="Lax",
-            path="/api/v1/customer-auth/",
-        )
+        set_refresh_cookie(response, str(refresh))
 
         return response
+
+@method_decorator(csrf_protect, name="dispatch")
+class TokenRefreshCookieView(APIView):
+    # Refresh tokens are validated through the HttpOnly cookie.
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        raw_refresh = request.COOKIES.get(REFRESH_COOKIE_NAME)
+
+        if not raw_refresh:
+            return Response(
+                {"detail": "Refresh token is missing."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        serializer = TokenVersionRefreshSerializer(
+                data={"refresh": raw_refresh}
+                )
+
+        try:
+            serializer.is_valid(raise_exception=True)
+
+        except TokenError:
+            response = Response(
+                {"detail": "Refresh token is invalid or expired."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            delete_refresh_cookie(response)
+            return response
+
+        except (AuthenticationFailed, ObjectDoesNotExist):
+            # Reject tokens belonging to inactive or deleted accounts.
+            response = Response(
+                {"detail": "Refresh token is invalid or expired."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            delete_refresh_cookie(response)
+            return response
+
+        data = serializer.validated_data
+
+        response = Response(
+            {
+                "access": data["access"],
+                "token_type": "Bearer",
+            },
+            status=status.HTTP_200_OK,
+        )
+
+        # SimpleJWT returns a new refresh token when rotation is enabled.
+        new_refresh = data.get("refresh")
+
+        if new_refresh:
+            set_refresh_cookie(response, new_refresh)
+
+        return response
+
+
+
+REFRESH_COOKIE_NAME = "refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/customer-auth/"
+
+
+def set_refresh_cookie(response, refresh_token):
+    # Keep refresh tokens inaccessible to JavaScript.
+    lifetime = settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"]
+
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        max_age=int(lifetime.total_seconds()),
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def delete_refresh_cookie(response):
+    response.delete_cookie(
+        key=REFRESH_COOKIE_NAME,
+        path=REFRESH_COOKIE_PATH,
+        samesite="Lax",
+    )
+
+@require_GET
+@ensure_csrf_cookie
+def csrf_token_view(request):
+    return JsonResponse({
+        "csrfToken": get_token(request),
+    })
+

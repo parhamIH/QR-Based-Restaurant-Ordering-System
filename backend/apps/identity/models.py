@@ -19,6 +19,9 @@ class User(AbstractUser):
         blank=True,
     )
 
+    # Invalidates previously issued tokens when incremented.
+    token_version = models.PositiveIntegerField(default=0)
+
     USERNAME_FIELD = "phone_number"
 
     REQUIRED_FIELDS = []

@@ -4,6 +4,14 @@ from rest_framework import serializers
 
 from apps.identity.validators import phone_number_validator
 
+from django.contrib.auth import get_user_model
+
+from rest_framework.exceptions import AuthenticationFailed
+
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
+
+User = get_user_model()
 
 class OTPRequestSerializer(serializers.Serializer):
     phone_number = serializers.CharField(
@@ -50,3 +58,48 @@ class OTPVerifySerializer(serializers.Serializer):
             )
 
         return value
+
+class TokenVersionRefreshSerializer(TokenRefreshSerializer):
+    """
+    Refresh tokens only when their token generation matches
+    the user's current token generation.
+    """
+
+    def validate(self, attrs):
+        # Validate the refresh token's signature, type, and blacklist status.
+        refresh = self.token_class(attrs["refresh"])
+
+        user_id = refresh.get(api_settings.USER_ID_CLAIM)
+        token_version = refresh.get("token_version")
+
+        if user_id is None:
+            raise AuthenticationFailed(
+                "Refresh token is missing its user identifier."
+            )
+
+        User = get_user_model()
+
+        # Retrieve the current token generation from the database.
+        user = User.objects.filter(
+            **{api_settings.USER_ID_FIELD: user_id}
+        ).only("token_version").first()
+
+        if user is None:
+            raise AuthenticationFailed(
+                "Refresh token belongs to an unavailable account."
+            )
+
+        # Reject tokens without a valid generation claim.
+        if type(token_version) is not int:
+            raise AuthenticationFailed(
+                "Refresh token is missing its version."
+            )
+
+        # Reject refresh tokens issued before the latest logout-all.
+        if token_version != user.token_version:
+            raise AuthenticationFailed(
+                "Refresh token is no longer valid."
+            )
+
+        # Continue with SimpleJWT's normal refresh and rotation process.
+        return super().validate(attrs)
