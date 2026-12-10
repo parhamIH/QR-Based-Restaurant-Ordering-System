@@ -81,10 +81,20 @@ classDiagram
     Customer "1" --> "0..*" OTPChallenge : identity history
 ```
 
-## Open Decisions
 
-- Session or token type issued after verification.
-- Token lifetime and refresh/logout policy.
-- OTP length, expiry, and rate limit.
-- Whether each sign-in always requires a new OTP or a previous session may be reused under defined conditions; the current principle is passwordless sign-in.
-- Final mobile-number format and rules for changing a number.
+## Implemented Authentication Decisions
+
+- Customer authentication is passwordless and phone-number based. Each user has a unique phone number.
+- OTP codes contain 6 digits, expire after 120 seconds, and allow up to 5 verification attempts.
+- OTP resend cooldown is 60 seconds.
+- OTP request limits are 5 requests per phone number and 50 requests per IP address within 15 minutes.
+- Successful verification issues an Access Token and an HttpOnly Refresh Token cookie.
+- Access Token lifetime is 10 minutes; Refresh Token lifetime is 7 days.
+- Refresh Token rotation and blacklist are enabled.
+- Both token types include `token_version` to support invalidation across devices.
+- Current-device logout revokes the current Access Token and its matching Refresh Token.
+- Logout-all increments `token_version` to invalidate all previously issued tokens.
+
+## Remaining Open Decisions
+
+- Final policy and workflow for changing a customer's registered phone number.

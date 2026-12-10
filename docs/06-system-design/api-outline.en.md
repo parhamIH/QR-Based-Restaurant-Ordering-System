@@ -15,16 +15,33 @@ This document defines high-level endpoints. Request/Response contracts, status c
 | GET | `/catalog/foods/` | List displayable foods | Public |
 | GET | `/catalog/foods/{food_id}/` | Food details and permitted add-ons | Public |
 
+
 ## 2. Customer Access
 
 | Method | Endpoint | Purpose | Access |
 |---|---|---|---|
-| POST | `/customer-auth/otp/request/` | Request OTP delivery | Public with rate limiting |
-| POST | `/customer-auth/otp/verify/` | Verify OTP and issue credentials | Public with attempt controls |
-| POST | `/customer-auth/logout/` | Sign out the customer | Customer |
+| GET | `/customer-auth/csrf/` | Set the CSRF cookie and return a CSRF token | Public |
+| POST | `/customer-auth/otp/request/` | Request OTP delivery | Public + CSRF + rate limiting |
+| POST | `/customer-auth/otp/verify/` | Verify OTP and issue authentication credentials | Public + CSRF + attempt controls |
+| POST | `/customer-auth/token/refresh/` | Rotate the refresh token and issue a new access token | Refresh Cookie + CSRF |
+| POST | `/customer-auth/logout/` | Revoke the current session | Customer (Bearer Access Token + CSRF) |
+| POST | `/customer-auth/logout/all/` | Revoke all customer sessions | Customer (Bearer Access Token + CSRF) |
 | GET | `/customers/me/` | Retrieve the current account | Customer |
 
-**Note:** Token/session type, refresh behavior, device handling, and credential lifetime remain to be selected.
+### Authentication and Session Policy
+
+- Authentication is passwordless and uses phone-number verification through OTP.
+- OTP codes contain 6 digits and expire after 120 seconds.
+- OTP verification allows up to 5 attempts. Resending is subject to a 60-second cooldown.
+- OTP request limits are 5 requests per phone number and 50 requests per IP address within 15 minutes.
+- Successful OTP verification returns an Access Token in the response body and sets the Refresh Token in an HttpOnly cookie.
+- Access Token lifetime is 10 minutes. Refresh Token lifetime is 7 days.
+- Refresh tokens are rotated on successful refresh. The previous refresh token is blacklisted.
+- The `GET /customer-auth/csrf/` endpoint sets the CSRF cookie and returns a `csrfToken` value. CSRF-protected POST requests must include this value in the `X-CSRFToken` header.
+- Both Access and Refresh Tokens contain the user's `token_version`. Authentication and refresh operations reject tokens whose version does not match the current user version.
+- Current-device logout revokes the presented Access Token using its `jti`, blacklists the matching user's Refresh Token when valid, and clears the refresh cookie.
+- Logout-all increments the user's `token_version`, invalidating previously issued Access and Refresh Tokens across all devices. It also blacklists the current user's valid Refresh Token and clears the current browser's refresh cookie.
+- A missing, invalid, or foreign Refresh Token does not prevent access-token revocation during logout. A foreign user's Refresh Token must never be blacklisted by these operations.
 
 ## 3. Orders and Checkout
 

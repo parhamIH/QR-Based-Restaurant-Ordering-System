@@ -15,16 +15,34 @@
 | GET | `/catalog/foods/` | فهرست غذاهای قابل نمایش | عمومی |
 | GET | `/catalog/foods/{food_id}/` | جزئیات غذا و افزودنی‌های مجاز | عمومی |
 
-## ۲. Customer Access
 
-| Method | Endpoint | کاربرد | دسترسی |
+## ۲. دسترسی مشتری (Customer Access)
+
+| Method | Endpoint | کاربرد | سطح دسترسی |
 |---|---|---|---|
-| POST | `/customer-auth/otp/request/` | درخواست ارسال OTP | عمومی با Rate Limit |
-| POST | `/customer-auth/otp/verify/` | اعتبارسنجی OTP و صدور اعتبار | عمومی با کنترل تلاش |
-| POST | `/customer-auth/logout/` | خروج مشتری | Customer |
-| GET | `/customers/me/` | اطلاعات حساب خود | Customer |
+| GET | `/customer-auth/csrf/` | تنظیم CSRF Cookie و دریافت CSRF Token | عمومی |
+| POST | `/customer-auth/otp/request/` | درخواست ارسال کد یک‌بارمصرف | عمومی + CSRF + محدودیت نرخ |
+| POST | `/customer-auth/otp/verify/` | اعتبارسنجی OTP و صدور اعتبارنامه | عمومی + CSRF + کنترل تعداد تلاش |
+| POST | `/customer-auth/token/refresh/` | چرخش Refresh Token و صدور Access Token جدید | Refresh Cookie + CSRF |
+| POST | `/customer-auth/logout/` | باطل‌سازی نشست فعلی | مشتری (Bearer Access Token + CSRF) |
+| POST | `/customer-auth/logout/all/` | باطل‌سازی تمام نشست‌های مشتری | مشتری (Bearer Access Token + CSRF) |
+| GET | `/customers/me/` | دریافت اطلاعات حساب فعلی | مشتری |
 
-**نکته:** نوع Token/Session، Refresh، دستگاه‌ها و مدت اعتبار هنوز باید انتخاب شود.
+### سیاست احراز هویت و مدیریت نشست
+
+- احراز هویت به‌صورت Passwordless و مبتنی بر تأیید شماره تلفن با OTP انجام می‌شود.
+- کد OTP شامل ۶ رقم است و پس از ۱۲۰ ثانیه منقضی می‌شود.
+- برای اعتبارسنجی هر کد حداکثر ۵ تلاش مجاز است. درخواست مجدد کد نیز دارای فاصله زمانی ۶۰ ثانیه‌ای است.
+- محدودیت درخواست OTP برابر با ۵ درخواست برای هر شماره تلفن و ۵۰ درخواست برای هر IP در بازه ۱۵ دقیقه است.
+- پس از اعتبارسنجی موفق OTP، Access Token در Response برگردانده می‌شود و Refresh Token در یک Cookie با ویژگی HttpOnly قرار می‌گیرد.
+- مدت اعتبار Access Token برابر ۱۰ دقیقه و Refresh Token برابر ۷ روز است.
+- در عملیات Refresh موفق، Refresh Token جدید صادر و Refresh Token قبلی Blacklist می‌شود.
+- Endpoint مربوط به `GET /customer-auth/csrf/`، CSRF Cookie را تنظیم کرده و مقدار `csrfToken` را برمی‌گرداند. درخواست‌های POST محافظت‌شده باید این مقدار را در Header با نام `X-CSRFToken` ارسال کنند.
+- هر دو نوع Access و Refresh Token دارای مقدار `token_version` کاربر هستند. عملیات احراز هویت و Refresh، توکن‌هایی را که نسخه آن‌ها با نسخه فعلی کاربر تطابق ندارد، رد می‌کنند.
+- در خروج از دستگاه فعلی، Access Token ارسالی با استفاده از `jti` باطل می‌شود. Refresh Token معتبر متعلق به همان کاربر نیز Blacklist و Cookie آن حذف می‌شود.
+- در خروج از تمام دستگاه‌ها، مقدار `token_version` کاربر افزایش پیدا می‌کند. در نتیجه Access و Refresh Tokenهای قبلی در تمام دستگاه‌ها نامعتبر می‌شوند. Refresh Token معتبر دستگاه فعلی نیز Blacklist و Cookie مرورگر حذف می‌شود.
+- نبودن Refresh Token، نامعتبر بودن آن یا تعلق آن به کاربر دیگر نباید مانع باطل‌سازی Access Token شود. همچنین Refresh Token کاربر دیگر نباید توسط این عملیات Blacklist شود.
+
 
 ## ۳. Orders و Checkout
 
