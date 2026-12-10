@@ -42,6 +42,8 @@ from apps.customer_auth.services.sms import (
 )
 from apps.customer_auth.services.token_revocation import (
     revoke_current_session,
+    revoke_all_sessions,
+
 )
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -284,6 +286,35 @@ class LogoutView(APIView):
 
         response = Response(
             {"detail": "Successfully logged out."},
+            status=status.HTTP_200_OK,
+        )
+
+        # Remove the refresh token cookie from the current browser.
+        delete_refresh_cookie(response)
+
+        return response
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class LogoutAllDevicesView(APIView):
+    """
+    Log out the user from all devices.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # Read the current refresh token from the HttpOnly cookie.
+        raw_refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME)
+
+        # Increment token_version to invalidate all existing sessions.
+        revoke_all_sessions(
+            user=request.user,
+            raw_refresh_token=raw_refresh_token,
+        )
+
+        response = Response(
+            {"detail": "Successfully logged out from all devices."},
             status=status.HTTP_200_OK,
         )
 

@@ -2,6 +2,7 @@
 from datetime import datetime, timezone as datetime_timezone
 
 from django.db import transaction
+from django.db.models import F
 
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
@@ -60,4 +61,45 @@ def revoke_current_session(*, user, access_token, raw_refresh_token=None):
         return
 
     # Invalidate the current refresh token.
+    refresh.blacklist()
+
+@transaction.atomic
+def revoke_all_sessions(*, user, raw_refresh_token=None):
+    """
+    Revoke all sessions by incrementing the user's token generation.
+    Optionally blacklist the current refresh token when it belongs
+    to the authenticated user.
+    """
+
+    # Atomically invalidate all previously issued tokens.
+    updated_rows = user.__class__.objects.filter(
+        pk=user.pk
+    ).update(
+        token_version=F("token_version") + 1
+    )
+
+    if updated_rows != 1:
+        raise user.__class__.DoesNotExist
+
+    if not raw_refresh_token:
+        return
+
+    try:
+        # Validate the refresh token signature, expiration and blacklist.
+        refresh = RefreshToken(raw_refresh_token)
+
+    except TokenError:
+        # Token versioning already invalidated all sessions.
+        return
+
+    # Only blacklist a refresh token owned by the authenticated user.
+    refresh_user_id = refresh.get(api_settings.USER_ID_CLAIM)
+    current_user_id = getattr(user, api_settings.USER_ID_FIELD)
+
+    if (
+        refresh_user_id is None
+        or str(refresh_user_id) != str(current_user_id)
+    ):
+        return
+
     refresh.blacklist()

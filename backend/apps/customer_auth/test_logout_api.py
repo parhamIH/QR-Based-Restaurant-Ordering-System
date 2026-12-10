@@ -12,6 +12,12 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from apps.customer_auth.models import RevokedAccessToken
 
 
+from rest_framework.exceptions import AuthenticationFailed
+
+from apps.customer_auth.authentication import (
+    RevocationAwareJWTAuthentication,
+)
+
 User = get_user_model()
 
 
@@ -190,6 +196,170 @@ class LogoutAPITests(TestCase):
                 user=self.user,
             ).exists()
         )
+
+        self.assertFalse(
+            BlacklistedToken.objects.filter(
+                token__jti=other_jti
+            ).exists()
+        )
+
+    def logout_all_request(self, csrf_token):
+        return self.client.post(
+            reverse("logout-all"),
+            {},
+            format="json",
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+
+
+    def test_logout_all_requires_authentication(self):
+        csrf_token = self.get_csrf_token()
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+    def test_logout_all_requires_csrf_token(self):
+        self.authenticate(self.raw_access)
+
+        response = self.client.post(
+            reverse("logout-all"),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.token_version, 0)
+
+    def test_logout_all_increments_token_version(self):
+        csrf_token = self.get_csrf_token()
+        self.authenticate(self.raw_access)
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.token_version, 1)
+
+    def test_logout_all_invalidates_existing_access_tokens(self):
+        csrf_token = self.get_csrf_token()
+        self.authenticate(self.raw_access)
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        old_access = AccessToken(self.raw_access)
+
+        with self.assertRaisesMessage(
+            AuthenticationFailed,
+            "This access token is no longer valid.",
+        ):
+            RevocationAwareJWTAuthentication().get_user(old_access)
+
+    def test_logout_all_invalidates_existing_refresh_tokens(self):
+        csrf_token = self.get_csrf_token()
+        self.authenticate(self.raw_access)
+
+        # Do not send a refresh cookie to test token-version invalidation.
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        # Try using the old refresh token after logout-all.
+        self.set_refresh_cookie(self.raw_refresh)
+
+        refresh_response = self.client.post(
+            reverse("token-refresh"),
+            {},
+            format="json",
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+
+        self.assertEqual(
+            refresh_response.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+    def test_logout_all_blacklists_current_refresh_token(self):
+        csrf_token = self.get_csrf_token()
+        self.authenticate(self.raw_access)
+        self.set_refresh_cookie(self.raw_refresh)
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.assertTrue(
+            BlacklistedToken.objects.filter(
+                token__jti=self.refresh_jti
+            ).exists()
+        )
+
+        self.assertIn("refresh_token", response.cookies)
+        self.assertEqual(
+            response.cookies["refresh_token"]["max-age"],
+            0,
+        )
+
+    def test_logout_all_succeeds_with_invalid_refresh_cookie(self):
+        csrf_token = self.get_csrf_token()
+        self.authenticate(self.raw_access)
+        self.set_refresh_cookie("invalid-refresh-token")
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.token_version, 1)
+
+    def test_logout_all_does_not_blacklist_another_users_refresh_token(self):
+        csrf_token = self.get_csrf_token()
+
+        other_refresh = self.create_refresh_token(self.other_user)
+        other_jti = RefreshToken(other_refresh)["jti"]
+
+        self.authenticate(self.raw_access)
+        self.set_refresh_cookie(other_refresh)
+
+        response = self.logout_all_request(csrf_token)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.user.refresh_from_db()
+
+        self.assertEqual(self.user.token_version, 1)
 
         self.assertFalse(
             BlacklistedToken.objects.filter(
