@@ -1,29 +1,4 @@
 from django.conf import settings
-
-from redis.exceptions import RedisError
-
-from rest_framework import status
-from rest_framework.permissions import AllowAny
-from rest_framework.response import Response
-from rest_framework.views import APIView
-
-from rest_framework_simplejwt.tokens import RefreshToken
-
-from apps.customer_auth.serializers import OTPRequestSerializer , OTPVerifySerializer
-from apps.customer_auth.services.otp_request import request_otp
-from apps.customer_auth.services.sms import (
-    SMSDeliveryError,
-    send_otp_sms,
-)
-
-from apps.customer_auth.services.customer import (
-    get_or_create_verified_customer,
-)
-from apps.customer_auth.services.otp import (
-    OTPVerificationResult,
-    verify_otp,
-)
-
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
@@ -37,10 +12,38 @@ from django.views.decorators.csrf import (
 )
 from django.views.decorators.http import require_GET
 
-from rest_framework.exceptions import AuthenticationFailed
+from redis.exceptions import RedisError
 
-from apps.customer_auth.serializers import TokenVersionRefreshSerializer
+from rest_framework import status
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.customer_auth.serializers import (
+    OTPRequestSerializer,
+    OTPVerifySerializer,
+    TokenVersionRefreshSerializer,
+)
+from apps.customer_auth.services.customer import (
+    get_or_create_verified_customer,
+)
+from apps.customer_auth.services.otp import (
+    OTPVerificationResult,
+    verify_otp,
+)
+from apps.customer_auth.services.otp_request import request_otp
+from apps.customer_auth.services.sms import (
+    SMSDeliveryError,
+    send_otp_sms,
+)
+from apps.customer_auth.services.token_revocation import (
+    revoke_current_session,
+)
+
 @method_decorator(csrf_protect, name="dispatch")
 class OTPRequestView(APIView):
     # OTP requests are public and do not require an existing JWT.
@@ -259,3 +262,32 @@ def csrf_token_view(request):
         "csrfToken": get_token(request),
     })
 
+
+@method_decorator(csrf_protect, name="dispatch")
+class LogoutView(APIView):
+    """
+    Log out the user from the current device.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # Read the refresh token from the HttpOnly cookie.
+        raw_refresh_token = request.COOKIES.get(REFRESH_COOKIE_NAME)
+
+        # Revoke the current access token and its matching refresh token.
+        revoke_current_session(
+            user=request.user,
+            access_token=request.auth,
+            raw_refresh_token=raw_refresh_token,
+        )
+
+        response = Response(
+            {"detail": "Successfully logged out."},
+            status=status.HTTP_200_OK,
+        )
+
+        # Remove the refresh token cookie from the current browser.
+        delete_refresh_cookie(response)
+
+        return response

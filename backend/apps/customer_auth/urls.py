@@ -1,12 +1,12 @@
 from django.urls import path
 
 from apps.customer_auth.views import (
+    LogoutView,
     OTPRequestView,
     OTPVerifyView,
     TokenRefreshCookieView,
     csrf_token_view,
 )
-
 
 urlpatterns = [
     path(
@@ -28,5 +28,10 @@ urlpatterns = [
         "token/refresh/",
         TokenRefreshCookieView.as_view(),
         name="token-refresh",
+    ),
+    path(
+    "logout/",
+    LogoutView.as_view(),
+    name="logout",
     ),
 ]
