@@ -10,6 +10,11 @@ urlpatterns = [
         "api/v1/customer-auth/",
         include("apps.customer_auth.urls"),
     ),
+    path(
+    "api/v1/catalog/",
+    include("apps.catalog.urls"),
+    ),
+    
 ]
 
 if settings.DEBUG:
