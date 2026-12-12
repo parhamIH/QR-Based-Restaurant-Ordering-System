@@ -225,3 +225,7 @@ __marimo__/
 
 # Node.js dependencies
 node_modules/
+
+
+# Uploaded media files
+/backend/media/
