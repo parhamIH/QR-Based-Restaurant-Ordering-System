@@ -1,0 +1,194 @@
+{
+  "items": [
+    {
+      "id": 101,
+      "name": "کاسه گایا",
+      "description": "کینوا، آووکادو، سبزیجات تنوری، کلم بنفش و سس ارده لیمویی.",
+      "category_id": 1,
+      "price": 285000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1001,
+          "name": "آووکادو اضافه",
+          "price": 65000,
+          "is_available": true
+        },
+        {
+          "id": 1002,
+          "name": "توفوی گریل‌شده",
+          "price": 55000,
+          "is_available": true
+        },
+        {
+          "id": 1003,
+          "name": "میکس دانه‌ها",
+          "price": 25000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "name": "کاسه فلافل جنگلی",
+      "description": "فلافل نخود و سبزی، حمص چغندر، خیار تازه و سس گیاهی.",
+      "category_id": 1,
+      "price": 245000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1004,
+          "name": "فلافل اضافه",
+          "price": 45000,
+          "is_available": true
+        },
+        {
+          "id": 1005,
+          "name": "سس تاهینی",
+          "price": 20000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 103,
+      "name": "برگر قارچ وحشی",
+      "description": "پَتی قارچ و لوبیا، پنیر گیاهی، پیاز کاراملی و نان سبوس‌دار.",
+      "category_id": 2,
+      "price": 315000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1006,
+          "name": "پنیر گیاهی اضافه",
+          "price": 40000,
+          "is_available": true
+        },
+        {
+          "id": 1007,
+          "name": "قارچ گریل‌شده",
+          "price": 35000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 104,
+      "name": "رپ سبز مدیترانه‌ای",
+      "description": "حمص، سبزیجات گریل‌شده، کاهو و خیارشور در نان ترتیلا.",
+      "category_id": 2,
+      "price": 225000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1008,
+          "name": "توفوی ادویه‌ای",
+          "price": 50000,
+          "is_available": true
+        },
+        {
+          "id": 1009,
+          "name": "آووکادو",
+          "price": 60000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 105,
+      "name": "بشقاب ریشه‌های تنوری",
+      "description": "چغندر، هویج و سیب‌زمینی شیرین تنوری با سس ماست گیاهی و سبزی تازه.",
+      "category_id": 3,
+      "price": 295000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1010,
+          "name": "قارچ تنوری",
+          "price": 40000,
+          "is_available": true
+        },
+        {
+          "id": 1011,
+          "name": "نان خمیرترش",
+          "price": 30000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 106,
+      "name": "پاستای سبزیجات باغ",
+      "description": "پاستا با سس ریحان، گوجه گیلاسی، زیتون و بادام برشته.",
+      "category_id": 3,
+      "price": 275000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1012,
+          "name": "پارمزان گیاهی",
+          "price": 35000,
+          "is_available": true
+        },
+        {
+          "id": 1013,
+          "name": "سبزیجات بیشتر",
+          "price": 30000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 107,
+      "name": "اسموتی ریتوال سبز",
+      "description": "اسفناج، سیب سبز، موز، لیمو و زنجبیل تازه.",
+      "category_id": 4,
+      "price": 165000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1014,
+          "name": "دانه چیا",
+          "price": 20000,
+          "is_available": true
+        },
+        {
+          "id": 1015,
+          "name": "پروتئین گیاهی",
+          "price": 45000,
+          "is_available": true
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "name": "براونی خرما و کاکائو",
+      "description": "براونی شکلات تلخ با شیرینی طبیعی خرما و گردوی خردشده.",
+      "category_id": 5,
+      "price": 145000,
+      "image_url": null,
+      "is_available": true,
+      "addons": [
+        {
+          "id": 1016,
+          "name": "سس شکلات تلخ",
+          "price": 25000,
+          "is_available": true
+        },
+        {
+          "id": 1017,
+          "name": "گردوی اضافه",
+          "price": 20000,
+          "is_available": true
+        }
+      ]
+    }
+  ]
+}

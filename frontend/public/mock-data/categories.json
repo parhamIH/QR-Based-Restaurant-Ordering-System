@@ -1,0 +1,39 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "کاسه‌های سبز",
+      "slug": "green-bowls",
+      "icon": "salad",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "name": "برگر و ساندویچ",
+      "slug": "burgers-sandwiches",
+      "icon": "leaf",
+      "is_active": true
+    },
+    {
+      "id": 3,
+      "name": "غذاهای اصلی",
+      "slug": "main-dishes",
+      "icon": "carrot",
+      "is_active": true
+    },
+    {
+      "id": 4,
+      "name": "نوشیدنی‌ها",
+      "slug": "drinks",
+      "icon": "coffee",
+      "is_active": true
+    },
+    {
+      "id": 5,
+      "name": "دسرها",
+      "slug": "desserts",
+      "icon": "dessert",
+      "is_active": true
+    }
+  ]
+}

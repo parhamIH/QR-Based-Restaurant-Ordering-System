@@ -1,0 +1,46 @@
+{
+  "tables": [
+    {
+      "id": "table-01",
+      "table_number": 1,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-01",
+      "is_active": true
+    },
+    {
+      "id": "table-02",
+      "table_number": 2,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-02",
+      "is_active": true
+    },
+    {
+      "id": "table-03",
+      "table_number": 3,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-03",
+      "is_active": true
+    },
+    {
+      "id": "table-04",
+      "table_number": 4,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-04",
+      "is_active": true
+    },
+    {
+      "id": "table-05",
+      "table_number": 5,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-05",
+      "is_active": true
+    },
+    {
+      "id": "table-06",
+      "table_number": 6,
+      "access_code": "123456",
+      "qr_token": "gaia-demo-table-06",
+      "is_active": true
+    }
+  ]
+}
