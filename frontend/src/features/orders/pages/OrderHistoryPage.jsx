@@ -6,14 +6,10 @@ import { formatPrice } from '../../../shared/utils/formatPrice.js'
 import './workflow.css'
 
 const STATUS_LABELS = {
-  PENDING_PAYMENT: 'در انتظار پرداخت',
-  QUEUED: 'در صف آشپزخانه',
-  IN_PREPARATION: 'در حال آماده‌سازی',
-  READY: 'آماده تحویل',
-  COMPLETED: 'تحویل‌شده',
-  CANCELLATION_REQUESTED: 'درخواست لغو',
-  CANCELLED: 'لغوشده',
-  EXPIRED: 'منقضی‌شده',
+  QUEUED: 'ثبت‌شده در دمو',
+  IN_PREPARATION: 'در حال آماده‌سازی (نمایشی)',
+  READY: 'آماده تحویل (نمایشی)',
+  COMPLETED: 'تکمیل‌شده (نمایشی)',
 }
 
 export default function OrderHistoryPage() {
@@ -23,33 +19,36 @@ export default function OrderHistoryPage() {
 
   useEffect(() => {
     let active = true
+
     getMyOrders()
-      .then(data => { if (active) setOrders(data) })
-      .catch(err => { if (active) setError(err.message) })
+      .then((data) => { if (active) setOrders(data) })
+      .catch((requestError) => { if (active) setError(requestError.message) })
       .finally(() => { if (active) setLoading(false) })
+
     return () => { active = false }
   }, [])
 
   return (
     <section className="workflow-page">
-      <h1>سفارش‌های من</h1>
+      <h1>سفارش‌های نمایشی من</h1>
+      <p className="workflow-muted">سفارش‌ها فقط در حافظه مرورگر همین دستگاه ذخیره می‌شوند.</p>
       {loading && <p>در حال دریافت سفارش‌ها...</p>}
       {error && <p className="workflow-error" role="alert">{error}</p>}
       {!loading && !error && orders.length === 0 && (
-        <p className="workflow-empty">هنوز سفارشی ثبت نکرده‌ای.</p>
+        <p className="workflow-empty">هنوز سفارشی در این مرورگر ثبت نکرده‌ای.</p>
       )}
       <div className="workflow-list">
-        {orders.map(order => (
+        {orders.map((order) => (
           <article className="workflow-item" key={order.id}>
             <div className="workflow-row">
-              <strong>سفارش {String(order.id).slice(0, 8)}</strong>
-              <span className="workflow-status">{STATUS_LABELS[order.status] || order.status}</span>
+              <strong>سفارش {String(order.id).slice(-8)}</strong>
+              <span className="workflow-status">{STATUS_LABELS[order.status] || 'نمایشی'}</span>
             </div>
             <div className="workflow-row">
               <span>میز {order.table_number}</span>
               <strong>{formatPrice(order.total)}</strong>
             </div>
-            <Link to={`/orders/${order.id}`} className="workflow-link">مشاهده جزئیات</Link>
+            <Link to={`/orders/${encodeURIComponent(order.id)}`} className="workflow-link">مشاهده جزئیات</Link>
           </article>
         ))}
       </div>

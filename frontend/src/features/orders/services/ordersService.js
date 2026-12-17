@@ -1,93 +1,105 @@
-import {
-  ensureAccessToken,
-  refreshAccessToken,
-} from '../../authentication/services/authService.js'
-import { getTableSessionToken } from '../../customer/services/tableService.js'
+import { getCurrentTable } from '../../customer/services/tableService.js'
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  '/api/v1'
-).replace(/\/+$/, '')
+const STORAGE_KEY = 'gaia-roots-demo-orders-v1'
+let memoryOrders = []
 
-async function apiRequest(path, { method = 'GET', body, headers = {} } = {}) {
-  let token = await ensureAccessToken()
-
-  const send = currentToken => fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${currentToken}`,
-      ...headers,
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-
-  let response = await send(token)
-  if (response.status === 401) {
-    token = await refreshAccessToken()
-    response = await send(token)
+function readOrders() {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY)
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      return Array.isArray(parsed) ? parsed : []
+    }
+  } catch {
+    // Fall back to the in-memory order list.
   }
 
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    const error = new Error(
-      data.detail || 'درخواست با خطا مواجه شد. دوباره تلاش کن.',
-    )
-    error.status = response.status
-    throw error
-  }
-  return data
+  return memoryOrders
 }
 
-export function createCheckout(items, idempotencyKey, customerNote = '') {
-  const tableToken = getTableSessionToken()
-  if (!tableToken) {
-    const error = new Error('ابتدا باید میز را شناسایی کنی.')
+function writeOrders(orders) {
+  memoryOrders = orders
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(orders))
+  } catch {
+    // The order remains available for the current page session.
+  }
+}
+
+function createOrderId() {
+  const randomPart = Math.random().toString(36).slice(2, 7).toUpperCase()
+  return `DEMO-${Date.now()}-${randomPart}`
+}
+
+export async function createDemoOrder(cartItems, customerNote = '') {
+  const table = getCurrentTable()
+
+  if (!table) {
+    const error = new Error('ابتدا میز نمایشی را انتخاب کن.')
     error.status = 401
     throw error
   }
 
-  return apiRequest('/orders/checkout/', {
-    method: 'POST',
-    body: { items, customer_note: customerNote },
-    headers: {
-      'X-Table-Session': tableToken,
-      'Idempotency-Key': idempotencyKey,
-    },
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
+    throw new Error('سبد خرید خالی است.')
+  }
+
+  const orderId = createOrderId()
+  const items = cartItems.map((item, index) => {
+    const quantity = Number(item.quantity)
+    const unitPrice = Number(item.unitPrice)
+    const addons = (item.addons || []).map((addon) => ({
+      addon_name_snapshot: addon.name,
+      quantity: Number(addon.quantity),
+      line_total: Number(addon.unitPrice) * Number(addon.quantity) * quantity,
+    }))
+
+    return {
+      id: `${orderId}-${index + 1}`,
+      food_name_snapshot: item.name,
+      quantity,
+      status: 'QUEUED',
+      line_total: unitPrice * quantity,
+      addons,
+    }
   })
+
+  const total = items.reduce(
+    (sum, item) => sum + item.line_total + item.addons.reduce((addonSum, addon) => addonSum + addon.line_total, 0),
+    0,
+  )
+
+  const order = {
+    id: orderId,
+    table_number: table.table_number,
+    status: 'QUEUED',
+    payment_status: 'DEMO_ONLY',
+    total,
+    items,
+    customer_note: String(customerNote).trim(),
+    created_at: new Date().toISOString(),
+    is_demo: true,
+  }
+
+  writeOrders([order, ...readOrders()])
+  return order
 }
 
-export function requestPayment(paymentId) {
-  return apiRequest(`/payments/${paymentId}/request/`, { method: 'POST' })
+export async function getMyOrders() {
+  return [...readOrders()].sort((first, second) =>
+    String(second.created_at).localeCompare(String(first.created_at)),
+  )
 }
 
-export function getMyOrders() {
-  return apiRequest('/orders/')
+export async function getOrder(orderId) {
+  const order = readOrders().find((entry) => entry.id === orderId)
+  if (!order) throw new Error('سفارش نمایشی پیدا نشد.')
+  return order
 }
 
-export function getOrder(orderId) {
-  return apiRequest(`/orders/${orderId}/`)
-}
-
-export function getKitchenOrders() {
-  return apiRequest('/orders/kitchen/')
-}
-
-export function getServiceReadyOrders() {
-  return apiRequest('/orders/service/ready/')
-}
-
-export function deliverServiceOrder(orderId) {
-  return apiRequest(`/orders/service/orders/${orderId}/deliver/`, {
-    method: 'POST',
-    body: {},
-  })
-}
-
-export function updateKitchenItemStatus(itemId, nextStatus) {
-  return apiRequest(`/orders/kitchen/items/${itemId}/status/`, {
-    method: 'PATCH',
-    body: { status: nextStatus },
-  })
-}
+// Staff operations are intentionally unavailable in the static prototype.
+export async function getKitchenOrders() { return [] }
+export async function getServiceReadyOrders() { return [] }
+export async function deliverServiceOrder() { throw new Error('پنل کارکنان در Prototype فعال نیست.') }
+export async function updateKitchenItemStatus() { throw new Error('پنل کارکنان در Prototype فعال نیست.') }
