@@ -1,4 +1,4 @@
-import {
+﻿import {
   House,
   ReceiptText,
   Search,
@@ -28,7 +28,7 @@ export default function CustomerLayout() {
         <Link to="/" className="customer-brand vegan-brand">
           <img
             className="gaia-brand-image"
-            src="/images/gaia-mask.webp"
+            src={`${import.meta.env.BASE_URL}images/gaia-mask.webp`}
             alt=""
             aria-hidden="true"
             width="48"
@@ -44,21 +44,21 @@ export default function CustomerLayout() {
           <Link
             to="/about"
             className="customer-about-link"
-            aria-label="درباره ما"
+            aria-label="Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ù…Ø§"
           >
-            درباره ما
+            Ø¯Ø±Ø¨Ø§Ø±Ù‡ Ù…Ø§
           </Link>
           <Link
             to="/#menu-search"
             className="vegan-icon-button"
-            aria-label="جست‌وجو در منو"
+            aria-label="Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ Ø¯Ø± Ù…Ù†Ùˆ"
           >
             <Search size={19} />
           </Link>
           <Link
             to="/cart"
             className="vegan-icon-button vegan-icon-button--cart"
-            aria-label={`سبد خرید، ${itemCount} قلم`}
+            aria-label={`Ø³Ø¨Ø¯ Ø®Ø±ÛŒØ¯ØŒ ${itemCount} Ù‚Ù„Ù…`}
           >
             <ShoppingBag size={19} />
             {itemCount > 0 && (
@@ -78,7 +78,7 @@ export default function CustomerLayout() {
         className={`vegan-bottom-nav ${
           isDetailsPage ? 'vegan-bottom-nav--flow' : ''
         }`}
-        aria-label="ناوبری اصلی"
+        aria-label="Ù†Ø§ÙˆØ¨Ø±ÛŒ Ø§ØµÙ„ÛŒ"
       >
         <Link
           to="/"
@@ -86,7 +86,7 @@ export default function CustomerLayout() {
           aria-current={isHomeActive ? 'page' : undefined}
         >
           <House size={20} />
-          <span>خانه</span>
+          <span>Ø®Ø§Ù†Ù‡</span>
         </Link>
         <Link
           to="/#menuSection"
@@ -94,7 +94,7 @@ export default function CustomerLayout() {
           aria-current={isMenuActive ? 'page' : undefined}
         >
           <Utensils size={20} />
-          <span>منو</span>
+          <span>Ù…Ù†Ùˆ</span>
         </Link>
         <Link
           to="/cart"
@@ -102,7 +102,7 @@ export default function CustomerLayout() {
           aria-current={isCartActive ? 'page' : undefined}
         >
           <ShoppingBag size={20} />
-          <span>سبد خرید</span>
+          <span>Ø³Ø¨Ø¯ Ø®Ø±ÛŒØ¯</span>
         </Link>
         <Link
           to="/orders"
@@ -110,9 +110,10 @@ export default function CustomerLayout() {
           aria-current={isOrdersActive ? 'page' : undefined}
         >
           <ReceiptText size={20} />
-          <span>سفارش‌ها</span>
+          <span>Ø³ÙØ§Ø±Ø´â€ŒÙ‡Ø§</span>
         </Link>
       </nav>
     </div>
   )
 }
+
