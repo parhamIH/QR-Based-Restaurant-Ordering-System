@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createHashRouter } from 'react-router'
 
 import RootLayout from '../layouts/RootLayout.jsx'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
@@ -14,7 +14,7 @@ import CheckoutPage from '../../features/checkout/pages/CheckoutPage.jsx'
 import OrderHistoryPage from '../../features/orders/pages/OrderHistoryPage.jsx'
 import OrderDetailPage from '../../features/orders/pages/OrderDetailPage.jsx'
 
-export const router = createBrowserRouter([
+export const router = createHashRouter([
   {
     path: '/',
     Component: RootLayout,
