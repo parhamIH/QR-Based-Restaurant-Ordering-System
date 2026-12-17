@@ -1,52 +1,34 @@
 import {
-  normalizeMenuItem,
   normalizeMenuResponse,
 } from '../utils/normalizeMenuResponse.js'
+import {
+  loadMockData,
+  resolvePublicAsset,
+} from '../../../shared/services/mockDataService.js'
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  '/api/v1'
-).replace(/\/+$/, '')
-
-async function fetchJson(path, { notFoundAsNull = false } = {}) {
-  let response
-
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-  } catch {
-    throw new Error(
-      'ارتباط با سرور برقرار نشد. وضعیت Backend را بررسی کن.',
-    )
+async function getNormalizedMenu() {
+  const [response, categoryResponse] = await Promise.all([
+    loadMockData('menu.json'),
+    loadMockData('categories.json'),
+  ])
+  const normalizedResponse = {
+    categories: categoryResponse.categories || [],
+    items: (response.items || []).map((item) => ({
+      ...item,
+      image_url: resolvePublicAsset(item.image_url),
+    })),
   }
 
-  if (notFoundAsNull && response.status === 404) {
-    return null
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      `دریافت اطلاعات از سرور ناموفق بود. کد خطا: ${response.status}`,
-    )
-  }
-
-  return response.json()
+  return normalizeMenuResponse(normalizedResponse)
 }
 
 export async function getPublicMenu() {
-  const response = await fetchJson('/catalog/menu/')
-
-  return normalizeMenuResponse(response)
+  return getNormalizedMenu()
 }
 
 export async function getMenuItemById(itemId) {
-  const response = await fetchJson(
-    `/catalog/items/${encodeURIComponent(itemId)}/`,
-    { notFoundAsNull: true },
-  )
+  const menu = await getNormalizedMenu()
+  const item = menu.items.find((entry) => entry.id === String(itemId))
 
-  return response ? normalizeMenuItem(response) : null
+  return item || null
 }

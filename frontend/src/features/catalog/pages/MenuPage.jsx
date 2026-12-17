@@ -14,10 +14,7 @@ const ALL_CATEGORY = {
 }
 
 export default function MenuPage() {
-  const [menu, setMenu] = useState({
-    categories: [],
-    items: [],
-  })
+  const [menu, setMenu] = useState({ categories: [], items: [] })
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
@@ -29,67 +26,40 @@ export default function MenuPage() {
 
     getPublicMenu()
       .then((data) => {
-        if (!cancelled) {
-          setMenu(data)
-        }
+        if (!cancelled) setMenu(data)
       })
       .catch(() => {
-        if (!cancelled) {
-          setError(true)
-        }
+        if (!cancelled) setError(true)
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-        }
+        if (!cancelled) setLoading(false)
       })
 
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [])
 
   const categories = [
     ALL_CATEGORY,
     ...menu.categories.filter((category) => category.id !== 'all'),
   ]
-
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase('fa-IR')
-
   const filteredItems = menu.items.filter((item) => {
-    const matchesCategory =
-      selectedCategory === 'all' ||
-      item.categoryId === selectedCategory
-
-    const searchableText =
-      `${item.name} ${item.description}`.toLocaleLowerCase('fa-IR')
-
-    const matchesSearch =
-      normalizedQuery === '' ||
-      searchableText.includes(normalizedQuery)
-
-    return matchesCategory && matchesSearch
+    const matchesCategory = selectedCategory === 'all' || item.categoryId === selectedCategory
+    const searchableText = `${item.name} ${item.description}`.toLocaleLowerCase('fa-IR')
+    return matchesCategory && (normalizedQuery === '' || searchableText.includes(normalizedQuery))
   })
-
 
   return (
     <section className="menu-page">
       <GaiaHero />
       <GaiaAbout />
-
-      <section
-        id="menuSection"
-        className="vegan-menu-section"
-        aria-labelledby="menu-title"
-      >
+      <section id="menuSection" className="vegan-menu-section" aria-labelledby="menu-title">
         <div className="vegan-section-heading">
           <div>
             <h2 id="menu-title">منوی GAIA ROOTS</h2>
             <p>طعم‌های تازه و انتخاب‌های گیاهی</p>
           </div>
-          <span className="vegan-section-heading__caption">
-            {menu.items.length} انتخاب
-          </span>
+          <span className="vegan-section-heading__caption">{menu.items.length} انتخاب</span>
         </div>
 
         <label className="menu-search vegan-search">
@@ -114,28 +84,17 @@ export default function MenuPage() {
 
         <div className="menu-items vegan-menu-grid" aria-busy={loading}>
           {error ? (
-            <p className="vegan-menu-message" role="alert">
-              دریافت منو با خطا مواجه شد. اتصال Backend را بررسی کن.
-            </p>
+            <p className="vegan-menu-message" role="alert">بارگذاری داده‌های نمونه منو ناموفق بود.</p>
           ) : loading ? (
-            <p className="vegan-menu-message" role="status">
-              در حال آماده‌کردن منو...
-            </p>
+            <p className="vegan-menu-message" role="status">در حال آماده‌کردن منو...</p>
           ) : filteredItems.length > 0 ? (
-            filteredItems.map((item) => (
-              <MenuItemCard key={item.id} item={item} />
-            ))
+            filteredItems.map((item) => <MenuItemCard key={item.id} item={item} />)
           ) : (
-            <p className="vegan-menu-message">
-              غذایی با این مشخصات پیدا نشد.
-            </p>
+            <p className="vegan-menu-message">غذایی با این مشخصات پیدا نشد.</p>
           )}
         </div>
       </section>
-
-      <p className="vegan-footer-note">
-        GOOD FOOD. DEEPER ROOTS.
-      </p>
+      <p className="vegan-footer-note">GOOD FOOD. DEEPER ROOTS.</p>
     </section>
   )
 }
