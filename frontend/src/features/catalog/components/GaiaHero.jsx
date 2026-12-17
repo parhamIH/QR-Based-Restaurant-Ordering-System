@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Leaf, Recycle, Sprout } from 'lucide-react'
 
 import './GaiaHero.css'
@@ -121,17 +121,17 @@ useEffect(() => {
     <section className="gaia-hero" aria-labelledby="gaia-hero-title">
       <div className="gaia-hero__intro">
         <span className="gaia-hero__eyebrow">BOTANICAL KITCHEN</span>
-        <h1 id="gaia-hero-title">Ø·Ø¹Ù… Ø·Ø¨ÛŒØ¹ØªØŒ Ø±ÛŒØ´Ù‡â€ŒÙ‡Ø§ÛŒ Ø¹Ù…ÛŒÙ‚.</h1>
+        <h1 id="gaia-hero-title">طعم طبیعت، ریشه‌های عمیق.</h1>
         <p>GOOD FOOD. DEEPER ROOTS.</p>
       </div>
 
-      <div className="gaia-hero__stage" aria-label="Ù…Ø§Ø³Ú© GAIA ROOTS" ref={stageRef} >
+      <div className="gaia-hero__stage" aria-label="ماسک GAIA ROOTS" ref={stageRef} >
         <div className="gaia-hero__glow" aria-hidden="true" />
         <div className="gaia-hero__mask-wrap" ref={maskRef} >
           <img
             className="gaia-hero__mask"
-            src={`${import.meta.env.BASE_URL}images/gaia-mask.webp`}
-            alt="Ù…Ø§Ø³Ú© Ù†Ú¯Ù‡Ø¨Ø§Ù† Ø·Ø¨ÛŒØ¹Øª GAIA ROOTS"
+            src={import.meta.env.BASE_URL + 'images/gaia-mask.webp'}
+            alt="ماسک نگهبان طبیعت GAIA ROOTS"
             width="1273"
             height="944"
             fetchPriority="high"
@@ -141,11 +141,10 @@ useEffect(() => {
       </div>
 
       <div className="gaia-hero__benefits">
-        <div><Leaf size={17} aria-hidden="true" /><span>Ù…ÙˆØ§Ø¯ Ø§ÙˆÙ„ÛŒÙ‡ ØªØ§Ø²Ù‡</span></div>
-        <div><Sprout size={17} aria-hidden="true" /><span>Ø§Ù†ØªØ®Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ú¯ÛŒØ§Ù‡ÛŒ</span></div>
-        <div><Recycle size={17} aria-hidden="true" /><span>Ø¨Ø§ Ø§Ø­ØªØ±Ø§Ù… Ø¨Ù‡ Ø·Ø¨ÛŒØ¹Øª</span></div>
+        <div><Leaf size={17} aria-hidden="true" /><span>مواد اولیه تازه</span></div>
+        <div><Sprout size={17} aria-hidden="true" /><span>انتخاب‌های گیاهی</span></div>
+        <div><Recycle size={17} aria-hidden="true" /><span>با احترام به طبیعت</span></div>
       </div>
     </section>
   )
 }
-
