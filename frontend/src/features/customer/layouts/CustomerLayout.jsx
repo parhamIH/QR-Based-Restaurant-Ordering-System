@@ -7,9 +7,12 @@ import {
 } from 'lucide-react'
 import { Link, useLocation, Outlet } from 'react-router'
 
+import ThemeToggle from './ThemeToggle.jsx'
 import { useCart } from '../../cart/context/useCart.js'
 
 export default function CustomerLayout() {
+  const terminal = import.meta.env.VITE_TERMINAL_DEMO === 'true'
+  const demo = terminal || import.meta.env.VITE_MENU_ONLY === 'true'
   const { itemCount } = useCart()
   const { pathname, hash } = useLocation()
   const isDetailsPage = pathname.startsWith('/items/')
@@ -36,7 +39,7 @@ export default function CustomerLayout() {
           />
           <span className="vegan-brand__copy">
             <strong>GAIA ROOTS</strong>
-            <small>GOOD FOOD. DEEPER ROOTS.</small>
+            <small lang={demo ? "fa" : "en"}>{demo ? 'منوی نمایشی' : 'GOOD FOOD. DEEPER ROOTS.'}</small>
           </span>
         </Link>
 
@@ -55,6 +58,8 @@ export default function CustomerLayout() {
           >
             <Search size={19} />
           </Link>
+          <ThemeToggle />
+          {!demo && (
           <Link
             to="/cart"
             className="vegan-icon-button vegan-icon-button--cart"
@@ -65,6 +70,7 @@ export default function CustomerLayout() {
               <span className="vegan-cart-count">{itemCount}</span>
             )}
           </Link>
+          )}
         </div>
       </header>
       <main
@@ -75,6 +81,7 @@ export default function CustomerLayout() {
         <Outlet />
       </main>
       <nav
+        style={demo && !terminal ? { gridTemplateColumns: "1fr 1fr" } : undefined}
         className={`vegan-bottom-nav ${
           isDetailsPage ? 'vegan-bottom-nav--flow' : ''
         }`}
@@ -96,13 +103,14 @@ export default function CustomerLayout() {
           <Utensils size={20} />
           <span>منو</span>
         </Link>
+        {(!demo || terminal) && <>
         <Link
           to="/cart"
           className={`vegan-nav-item ${isCartActive ? 'is-active' : ''}`}
           aria-current={isCartActive ? 'page' : undefined}
         >
           <ShoppingBag size={20} />
-          <span>سبد خرید</span>
+          <span>سبد خرید{itemCount > 0 && ` (${itemCount.toLocaleString('fa-IR')})`}</span>
         </Link>
         <Link
           to="/orders"
@@ -112,6 +120,7 @@ export default function CustomerLayout() {
           <ReceiptText size={20} />
           <span>سفارش‌ها</span>
         </Link>
+        </>}
       </nav>
     </div>
   )
